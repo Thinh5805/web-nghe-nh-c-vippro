@@ -395,57 +395,6 @@ input {
   border-radius: 6px;
 }
 
-.pc-overlay-bar {
-  position: absolute;
-  left: 50%;
-  bottom: 0.85rem;
-  transform: translateX(-50%);
-  z-index: 10;
-  width: min(94%, 680px);
-  background: rgba(6, 16, 10, 0.92);
-  border: 1px solid rgba(57, 255, 122, 0.42);
-  border-radius: 8px;
-  padding: 0.55rem 0.7rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.pc-quick-chips {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-}
-
-.pc-quick-chips button,
-.pc-mobile-form button {
-  border: 1px solid rgba(57, 255, 122, 0.35);
-  background: rgba(16, 48, 28, 0.75);
-  color: #69ff9c;
-  font-family: var(--font-mono);
-  font-size: 0.71rem;
-  padding: 0.22rem 0.5rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.pc-mobile-form {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.pc-mobile-form input {
-  flex: 1;
-  background: #040d07;
-  border: 1px solid rgba(57, 255, 122, 0.35);
-  color: #69ff9c;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  padding: 0.32rem 0.55rem;
-  border-radius: 4px;
-}
-
 .desk-control-strip {
   padding: 0.6rem 0.85rem;
   background: #0c1017;

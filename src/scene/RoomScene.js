@@ -1083,21 +1083,11 @@ export class RoomScene {
     pcScreen.position.set(0, 0.325, 0.182);
     pcGroup.add(pcScreen);
 
-    this._registerInteractable(pcScreen, {
-      type: 'basic-pc',
-      label: () => 'Máy tính FELIX-BASIC 1.10 (Gõ HELP, FILES, SNAKE, PENGUIN)'
-    });
-
     const kbBase = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.032, 0.18), darkBeige);
     kbBase.position.set(0, 0.018, 0.36);
     kbBase.rotation.x = 0.09;
     kbBase.castShadow = true;
     pcGroup.add(kbBase);
-
-    this._registerInteractable(kbBase, {
-      type: 'basic-pc',
-      label: () => 'Gõ bàn phím cơ FELIX-BASIC 1.10'
-    });
 
     this.scene.add(pcGroup);
 

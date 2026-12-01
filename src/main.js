@@ -29,7 +29,6 @@ const lofiBanner = document.getElementById('lofi-banner');
 const roomContainer = document.getElementById('room-canvas-container');
 const tooltipEl = document.getElementById('room-tooltip');
 const soundInviteBtn = document.getElementById('room-sound-invite');
-const pcOverlayBar = document.getElementById('pc-overlay-bar');
 
 const btnAudioStart = document.getElementById('btn-audio-start');
 const audioStatusLabel = document.getElementById('audio-status-label');
@@ -85,7 +84,6 @@ const roomScene = new RoomScene({
     document.querySelectorAll('.station-btn').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.station === station);
     });
-    pcOverlayBar.hidden = station !== 'pc';
   }
 });
 
@@ -479,26 +477,7 @@ document.addEventListener('click', (e) => {
   albumPlayer.selectAlbum(albumId, { autoStart: true, startTrackIndex: 0 });
 });
 
-// 6. Global Keyboard Shortcuts (Up/Down Arrows + Enter on TV, or BASIC PC when focused)
-pcOverlayBar.addEventListener('click', (e) => {
-  const chip = e.target.closest('[data-basic-cmd]');
-  if (!chip) return;
-  sound.ensureContext();
-  basic.print(`> ${chip.dataset.basicCmd}`);
-  basic.executeCommand(chip.dataset.basicCmd);
-});
-
-document.getElementById('pc-cmd-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const input = document.getElementById('pc-cmd-input');
-  const val = input.value.trim();
-  if (!val) return;
-  sound.ensureContext();
-  basic.print(`> ${val.toUpperCase()}`);
-  basic.executeCommand(val);
-  input.value = '';
-});
-
+// 6. Global Keyboard Shortcuts (Up/Down Arrows + Enter on TV)
 window.addEventListener('keydown', (e) => {
   const activeEl = document.activeElement;
   const tag = activeEl?.tagName;
@@ -516,15 +495,10 @@ window.addEventListener('keydown', (e) => {
       roomScene.resize();
       return;
     }
-    if (roomScene.stationKey !== 'overview' && basic.mode === 'shell') {
+    if (roomScene.stationKey !== 'overview') {
       roomScene.setStation('overview');
       return;
     }
-  }
-
-  if (roomScene.stationKey === 'pc') {
-    sound.ensureContext();
-    if (basic.handleKeyDown(e)) return;
   }
 
   // Up / Down Arrows & Enter control the TV Song Selector!
