@@ -1,5 +1,9 @@
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
+
+const FFMPEG_PATH = ffmpegInstaller.path;
 
 const AUDIO_EXTS = new Set(['.m4a', '.mp3', '.flac', '.wav', '.ogg', '.aac', '.webm']);
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
@@ -14,7 +18,6 @@ const MIME_BY_EXT = {
   '.webm': 'audio/webm'
 };
 
-// Curated retro VHS shell & CRT bounce light palettes cycled across albums
 const VHS_PALETTES = [
   {
     shellColor: '#221c29',
@@ -75,8 +78,8 @@ function findBox(buf, targetType, start = 0, end = buf.length) {
   return null;
 }
 
-// Fast MP4 metadata reader: skips 100MB+ mdat audio blocks and reads only the moov box
-function readM4aMetadata(filePath, extractCover = false) {
+// Fast MP4 moov reader: detects ALAC vs AAC codec & extracts metadata without reading mdat
+export function readM4aMetadata(filePath, extractCover = false) {
   let fd = null;
   try {
     const stat = fs.statSync(filePath);
@@ -101,7 +104,6 @@ function readM4aMetadata(filePath, extractCover = false) {
       if (size < headerSize) break;
 
       if (type === 'moov') {
-        // Cap read to 12MB safety ceiling
         const readLen = Math.min(size - headerSize, 12 * 1024 * 1024);
         moovBuf = Buffer.alloc(readLen);
         fs.readSync(fd, moovBuf, 0, readLen, pos + headerSize);
@@ -114,15 +116,20 @@ function readM4aMetadata(filePath, extractCover = false) {
     fd = null;
     if (!moovBuf) return {};
 
-    const udta = findBox(moovBuf, 'udta');
-    if (!udta) return {};
-    const meta = findBox(moovBuf, 'meta', udta.dataStart, udta.end);
-    if (!meta) return {};
-    // 'meta' is a FullBox (4-byte version/flags after header)
-    const ilst = findBox(moovBuf, 'ilst', meta.dataStart + 4, meta.end);
-    if (!ilst) return {};
+    // Check if audio stream uses Apple Lossless ('alac') instead of AAC ('mp4a')
+    const hasAlac = moovBuf.includes(Buffer.from('alac', 'latin1'));
+    const hasMp4a = moovBuf.includes(Buffer.from('mp4a', 'latin1'));
+    const result = {
+      isAlac: hasAlac && !hasMp4a
+    };
 
-    const result = {};
+    const udta = findBox(moovBuf, 'udta');
+    if (!udta) return result;
+    const meta = findBox(moovBuf, 'meta', udta.dataStart, udta.end);
+    if (!meta) return result;
+    const ilst = findBox(moovBuf, 'ilst', meta.dataStart + 4, meta.end);
+    if (!ilst) return result;
+
     let cur = ilst.dataStart;
     while (cur + 8 <= ilst.end) {
       const itemSize = moovBuf.readUInt32BE(cur);
@@ -164,9 +171,56 @@ function readM4aMetadata(filePath, extractCover = false) {
   }
 }
 
+// Transcodes an ALAC .m4a file into a browser-native 256kbps AAC .m4a file in cacheDir
+export function transcodeAlacToAac(srcPath, destPath) {
+  return new Promise((resolve, reject) => {
+    fs.mkdirSync(path.dirname(destPath), { recursive: true });
+    const tmpPath = `${destPath}.${process.pid}.${Date.now()}.tmp.m4a`;
+
+    const args = [
+      '-y',
+      '-v',
+      'error',
+      '-i',
+      srcPath,
+      '-vn',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '256k',
+      '-ar',
+      '44100',
+      '-movflags',
+      '+faststart',
+      tmpPath
+    ];
+
+    const proc = spawn(FFMPEG_PATH, args, { windowsHide: true });
+    let errLog = '';
+    proc.stderr.on('data', (chunk) => {
+      errLog += chunk.toString();
+    });
+    proc.on('error', (err) => reject(err));
+    proc.on('close', (code) => {
+      if (code === 0 && fs.existsSync(tmpPath)) {
+        try {
+          fs.renameSync(tmpPath, destPath);
+          resolve(destPath);
+        } catch (err) {
+          reject(err);
+        }
+      } else {
+        try {
+          if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+        } catch {}
+        reject(new Error(errLog || `FFmpeg exited with code ${code}`));
+      }
+    });
+  });
+}
+
 function parseFilenameFallback(fileName) {
   const base = path.basename(fileName, path.extname(fileName)).normalize('NFC');
-  // Match leading track number like "01 - Title" or "07 - Love Game - Low G, tlinh"
   const m = base.match(/^(\d{1,3})\s*[-._)\s]\s*(.+)$/);
   const trackNo = m ? parseInt(m[1], 10) : null;
   const rest = m ? m[2].trim() : base.trim();
@@ -174,7 +228,11 @@ function parseFilenameFallback(fileName) {
 }
 
 export function musicLibraryPlugin(musicRootDir, photosRootDir) {
-  const coverCache = new Map(); // albumId -> { mime, buffer }
+  const coverCache = new Map();
+  const alacFileSet = new Set(); // absolute resolved file paths known to be ALAC
+  const inFlightTranscodes = new Map(); // cachePath -> Promise
+  const cacheRootDir = path.resolve(musicRootDir, '..', '.audio-cache');
+
   let cachedCatalog = null;
   let lastScanAt = 0;
 
@@ -228,13 +286,13 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
 
         if (audioFiles.length === 0) return;
 
-        const albumId = folderName
-          .normalize('NFC')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/gi, '-')
-          .replace(/^-|-$/g, '') || `album-${albumIdx + 1}`;
+        const albumId =
+          folderName
+            .normalize('NFC')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/gi, '-')
+            .replace(/^-|-$/g, '') || `album-${albumIdx + 1}`;
 
-        // Check if folder has a standalone cover image first
         const coverFile = files.find((f) => IMAGE_EXTS.has(path.extname(f).toLowerCase()));
         if (coverFile && !coverCache.has(albumId)) {
           try {
@@ -250,11 +308,14 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
         let detectedAlbumArtist = null;
 
         const tracks = audioFiles.map((fileName, tIdx) => {
-          const fullPath = path.join(folderPath, fileName);
+          const fullPath = path.resolve(folderPath, fileName);
           const ext = path.extname(fileName).toLowerCase();
           const needCover = !coverCache.has(albumId) && tIdx < 2;
           const meta = ext === '.m4a' ? readM4aMetadata(fullPath, needCover) : {};
 
+          if (meta.isAlac) {
+            alacFileSet.add(fullPath);
+          }
           if (meta.cover && !coverCache.has(albumId)) {
             coverCache.set(albumId, meta.cover);
           }
@@ -269,7 +330,6 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           const number = fallback.trackNo || tIdx + 1;
           const title = meta.title || fallback.cleanTitle;
           const artist = meta.artist || meta.albumArtist || detectedAlbumArtist || '';
-
           const mediaUrl = `/media/${encodeURIComponent(folderName)}/${encodeURIComponent(fileName)}`;
 
           return {
@@ -306,8 +366,36 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
     return albums;
   }
 
+  async function resolvePlayableAudioPath(resolvedSrcPath, relParts) {
+    const ext = path.extname(resolvedSrcPath).toLowerCase();
+    if (ext !== '.m4a') return resolvedSrcPath;
+
+    let isAlac = alacFileSet.has(resolvedSrcPath);
+    if (!isAlac && !cachedCatalog) {
+      const meta = readM4aMetadata(resolvedSrcPath, false);
+      if (meta.isAlac) {
+        alacFileSet.add(resolvedSrcPath);
+        isAlac = true;
+      }
+    }
+    if (!isAlac) return resolvedSrcPath;
+
+    const cachedFile = path.join(cacheRootDir, ...relParts);
+    if (fs.existsSync(cachedFile) && fs.statSync(cachedFile).size > 1024) {
+      return cachedFile;
+    }
+
+    if (!inFlightTranscodes.has(cachedFile)) {
+      const job = transcodeAlacToAac(resolvedSrcPath, cachedFile).finally(() => {
+        inFlightTranscodes.delete(cachedFile);
+      });
+      inFlightTranscodes.set(cachedFile, job);
+    }
+
+    return await inFlightTranscodes.get(cachedFile);
+  }
+
   function attachMiddlewares(middlewares) {
-    // 0. Dynamic Wall Frame Photos endpoint: GET /api/photos & GET /photos/:file
     middlewares.use('/api/photos', (req, res) => {
       const photos = scanPhotosFolder();
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -333,8 +421,7 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           return;
         }
         const ext = path.extname(resolved).toLowerCase();
-        const mime =
-          ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+        const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
         res.setHeader('Content-Type', mime);
         res.setHeader('Cache-Control', 'no-cache');
         fs.createReadStream(resolved).pipe(res);
@@ -344,7 +431,6 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       }
     });
 
-    // 1. Dynamic JSON catalog endpoint: GET /api/albums
     middlewares.use('/api/albums', (req, res) => {
       const albums = scanMusicLibrary();
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -352,7 +438,6 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       res.end(JSON.stringify({ albums }));
     });
 
-    // 2. Embedded Album Cover endpoint: GET /api/cover/:albumId
     middlewares.use('/api/cover/', (req, res) => {
       scanMusicLibrary();
       const slug = decodeURIComponent((req.url || '').split('?')[0].replace(/^\/+/, ''));
@@ -367,29 +452,31 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       res.end(entry.buffer);
     });
 
-    // 3. RFC-compliant HTTP 206 Byte-Range Audio Streaming: GET /media/:folder/:file
-    middlewares.use('/media/', (req, res) => {
+    // HTTP 206 Byte-Range Audio Streaming with Automatic ALAC-to-AAC Transcoding!
+    middlewares.use('/media/', async (req, res) => {
       try {
         const cleanUrl = (req.url || '').split('?')[0].replace(/^\/+/, '');
         const parts = cleanUrl.split('/').map((seg) => decodeURIComponent(seg));
-        const resolved = path.resolve(musicRootDir, ...parts);
+        const resolvedSrc = path.resolve(musicRootDir, ...parts);
         const rootResolved = path.resolve(musicRootDir);
 
-        if (!resolved.startsWith(rootResolved) || !fs.existsSync(resolved)) {
+        if (!resolvedSrc.startsWith(rootResolved) || !fs.existsSync(resolvedSrc)) {
           res.statusCode = 404;
           res.end('Audio file not found');
           return;
         }
 
-        const stat = fs.statSync(resolved);
-        if (!stat.isFile()) {
+        const srcStat = fs.statSync(resolvedSrc);
+        if (!srcStat.isFile()) {
           res.statusCode = 404;
           res.end('Not a file');
           return;
         }
 
-        const ext = path.extname(resolved).toLowerCase();
-        const contentType = MIME_BY_EXT[ext] || 'application/octet-stream';
+        const playablePath = await resolvePlayableAudioPath(resolvedSrc, parts);
+        const stat = fs.statSync(playablePath);
+        const ext = path.extname(playablePath).toLowerCase();
+        const contentType = MIME_BY_EXT[ext] || 'audio/mp4';
         const total = stat.size;
         const range = req.headers.range;
 
@@ -418,19 +505,22 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
           res.setHeader('Content-Length', end - start + 1);
 
-          const stream = fs.createReadStream(resolved, { start, end });
+          const stream = fs.createReadStream(playablePath, { start, end });
           req.on('close', () => stream.destroy());
           stream.pipe(res);
         } else {
           res.statusCode = 200;
           res.setHeader('Content-Length', total);
-          const stream = fs.createReadStream(resolved);
+          const stream = fs.createReadStream(playablePath);
           req.on('close', () => stream.destroy());
           stream.pipe(res);
         }
-      } catch {
-        res.statusCode = 500;
-        res.end('Streaming error');
+      } catch (err) {
+        console.error('Audio streaming/transcode error:', err);
+        if (!res.headersSent) {
+          res.statusCode = 500;
+          res.end('Streaming error');
+        }
       }
     });
   }
