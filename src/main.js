@@ -371,7 +371,12 @@ document.addEventListener('click', (e) => {
   albumPlayer.selectAlbum(albumId, { autoStart: true, startTrackIndex: 0 });
 });
 
-// 6. Global Keyboard Shortcuts (Up/Down Arrows + Enter on TV)
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => roomScene.resize(), 150);
+});
+window.visualViewport?.addEventListener('resize', () => {
+  roomScene.resize();
+});
 window.addEventListener('keydown', (e) => {
   const activeEl = document.activeElement;
   const tag = activeEl?.tagName;

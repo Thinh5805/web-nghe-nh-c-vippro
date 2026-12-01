@@ -137,6 +137,12 @@ export class RoomScene {
 
     this.pointer = new THREE.Vector2(0, 0);
     this.smoothPointer = new THREE.Vector2(0, 0);
+    this.touchLookOffset = new THREE.Vector2(0, 0);
+    this.isTouchDevice =
+      typeof window !== 'undefined' &&
+      ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0);
+    this._pointerDownPos = null;
+    this._wasDragged = false;
     this.raycaster = new THREE.Raycaster();
     this.interactables = [];
     this.hoveredObj = null;
@@ -174,11 +180,13 @@ export class RoomScene {
     this.camera.lookAt(this.currentLookAt);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !this.isTouchDevice,
       powerPreference: 'high-performance'
     });
     this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, this.isTouchDevice ? 1.75 : 2)
+    );
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
     this.renderer.shadowMap.enabled = true;
@@ -1175,6 +1183,7 @@ export class RoomScene {
   setStation(key) {
     if (!CAMERA_STATIONS[key]) return;
     this.stationKey = key;
+    this.touchLookOffset.set(0, 0);
     this.basic.focused = key === 'pc';
     this.sound?.playUiClick();
     this.onStationChange?.(key);
@@ -1199,15 +1208,70 @@ export class RoomScene {
   _bindEvents() {
     const dom = this.renderer.domElement;
 
+    this._onPointerDown = (e) => {
+      const rect = dom.getBoundingClientRect();
+      this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      this._pointerDownPos = { x: e.clientX, y: e.clientY };
+      this._lastDragPos = { x: e.clientX, y: e.clientY };
+      this._tvSwipeAccum = 0;
+      this._wasDragged = false;
+
+      if (e.pointerType === 'touch') {
+        this.raycaster.setFromCamera(this.pointer, this.camera);
+        const hits = this.raycaster.intersectObjects(this.interactables, false);
+        const hit = hits.find((h) => h.object.visible);
+        this._dragStartedOnTv = hit?.object === this.crtScreenMesh;
+      } else {
+        this._dragStartedOnTv = false;
+      }
+    };
+
     this._onPointerMove = (e) => {
       const rect = dom.getBoundingClientRect();
       this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      if (this._pointerDownPos) {
+        const totalDist = Math.hypot(
+          e.clientX - this._pointerDownPos.x,
+          e.clientY - this._pointerDownPos.y
+        );
+        if (totalDist > 9) {
+          this._wasDragged = true;
+        }
+        if (e.pointerType === 'touch' && this._lastDragPos) {
+          if (this._dragStartedOnTv) {
+            // Vertical finger swipe on 3D TV screen scrolls through songs!
+            this._tvSwipeAccum += e.clientY - this._lastDragPos.y;
+            if (Math.abs(this._tvSwipeAccum) >= 24) {
+              const step = this._tvSwipeAccum < 0 ? 1 : -1;
+              this.crt.moveCursor(step);
+              this._tvSwipeAccum = 0;
+            }
+          } else if (this.stationKey === 'overview') {
+            // 1-finger touch drag pans horizontally across the desk in overview mode!
+            const dx = (e.clientX - this._lastDragPos.x) / Math.max(1, rect.width);
+            const dy = (e.clientY - this._lastDragPos.y) / Math.max(1, rect.height);
+            this.touchLookOffset.x = Math.max(-0.85, Math.min(0.85, this.touchLookOffset.x - dx * 1.45));
+            this.touchLookOffset.y = Math.max(-0.35, Math.min(0.35, this.touchLookOffset.y + dy * 0.75));
+          }
+        }
+        this._lastDragPos = { x: e.clientX, y: e.clientY };
+      }
+
+      if (e.pointerType === 'touch') {
+        this.onHoverChange?.(null);
+      }
+    };
+
+    this._onPointerUp = () => {
+      this._pointerDownPos = null;
+      this._lastDragPos = null;
     };
 
     this._onWheel = (e) => {
       if (!this.active) return;
-      // If pointer is hovering over the CRT TV screen, scroll the album song list!
       if (this.hoveredObj === this.crtScreenMesh && this.crt.handleScreenWheel(e.deltaY)) {
         e.preventDefault();
       }
@@ -1215,6 +1279,10 @@ export class RoomScene {
 
     this._onClick = (e) => {
       if (!this.active) return;
+      if (this._wasDragged) {
+        this._wasDragged = false;
+        return;
+      }
       this.sound?.ensureContext();
 
       const rect = dom.getBoundingClientRect();
@@ -1289,7 +1357,9 @@ export class RoomScene {
 
     this._onResize = () => this.resize();
 
+    dom.addEventListener('pointerdown', this._onPointerDown);
     dom.addEventListener('pointermove', this._onPointerMove);
+    window.addEventListener('pointerup', this._onPointerUp);
     dom.addEventListener('wheel', this._onWheel, { passive: false });
     dom.addEventListener('click', this._onClick);
     window.addEventListener('resize', this._onResize);
@@ -1456,20 +1526,51 @@ export class RoomScene {
     this.smoothPointer.lerp(this.pointer, Math.min(1, dt * 4.5));
     const st = CAMERA_STATIONS[this.stationKey] || CAMERA_STATIONS.overview;
 
-    const swayX =
-      Math.sin(elapsed * 0.42) * 0.014 +
-      this.smoothPointer.x * (this.stationKey === 'overview' ? 0.12 : 0.022);
-    const swayY =
-      Math.cos(elapsed * 0.35) * 0.01 +
-      this.smoothPointer.y * (this.stationKey === 'overview' ? 0.07 : 0.018);
+    // Portrait / narrow mobile screen adaptation: pull camera back along view ray so horizontal width fits!
+    const aspect = this.camera.aspect || 1.6;
+    const isNarrow = aspect < 1.15;
+    const pullFactor = isNarrow
+      ? Math.min(
+          this.stationKey === 'overview' ? 1.55 : 1.72,
+          (this.stationKey === 'overview' ? 1.05 : 1.16) / Math.max(0.46, aspect)
+        )
+      : 1.0;
 
-    const desiredPos = new THREE.Vector3(st.pos.x + swayX, st.pos.y + swayY, st.pos.z);
-    this.camera.position.lerp(desiredPos, Math.min(1, dt * 4.2));
-    this.currentLookAt.lerp(st.target, Math.min(1, dt * 4.8));
+    const viewOffset = st.pos.clone().sub(st.target).multiplyScalar(pullFactor);
+    const adaptedBasePos = st.target.clone().add(viewOffset);
+
+    const swayX =
+      Math.sin(elapsed * 0.42) * 0.012 +
+      (this.isTouchDevice
+        ? 0
+        : this.smoothPointer.x * (this.stationKey === 'overview' ? 0.12 : 0.022));
+    const swayY =
+      Math.cos(elapsed * 0.35) * 0.009 +
+      (this.isTouchDevice
+        ? 0
+        : this.smoothPointer.y * (this.stationKey === 'overview' ? 0.07 : 0.018));
+
+    const panX = this.stationKey === 'overview' ? this.touchLookOffset.x : 0;
+    const panY = this.stationKey === 'overview' ? this.touchLookOffset.y : 0;
+
+    const desiredPos = new THREE.Vector3(
+      adaptedBasePos.x + swayX + panX * 0.55,
+      adaptedBasePos.y + swayY + panY * 0.35,
+      adaptedBasePos.z
+    );
+    const desiredTarget = new THREE.Vector3(
+      st.target.x + panX,
+      st.target.y + panY * 0.6,
+      st.target.z
+    );
+
+    this.camera.position.lerp(desiredPos, Math.min(1, dt * 4.6));
+    this.currentLookAt.lerp(desiredTarget, Math.min(1, dt * 5.0));
     this.camera.lookAt(this.currentLookAt);
 
-    if (Math.abs(this.camera.fov - st.fov) > 0.05) {
-      this.camera.fov += (st.fov - this.camera.fov) * Math.min(1, dt * 4.5);
+    const targetFov = isNarrow ? Math.min(54, st.fov * 1.12) : st.fov;
+    if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+      this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 4.5);
       this.camera.updateProjectionMatrix();
     }
 
@@ -1494,7 +1595,7 @@ export class RoomScene {
       this.hoveredObj = topHit;
       this.renderer.domElement.style.cursor = topHit ? 'pointer' : 'grab';
     }
-    if (topHit) {
+    if (!this.isTouchDevice && topHit) {
       const labelFn = topHit.userData.interactable?.label;
       this.onHoverChange?.(typeof labelFn === 'function' ? labelFn() : labelFn);
     } else {

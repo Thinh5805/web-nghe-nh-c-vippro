@@ -41,6 +41,12 @@ a {
 button,
 input {
   font: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active {
+  transform: scale(0.97);
 }
 
 /* =========================================================================
@@ -334,7 +340,11 @@ input {
   position: relative;
   width: 100%;
   height: clamp(430px, calc(100vh - 195px), 780px);
+  height: clamp(430px, calc(100dvh - 195px), 780px);
   background: #06090e;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .hifi-stage-wrap.is-fullscreen .canvas-viewport {
@@ -585,11 +595,182 @@ input {
   color: var(--text-muted);
 }
 
-@media (max-width: 720px) {
-  .canvas-viewport {
-    height: 390px;
+@media (max-width: 768px) {
+  .site-header {
+    padding-top: env(safe-area-inset-top, 0px);
   }
+
   .header-inner {
-    padding: 0.5rem 0.75rem;
+    padding: 0.45rem 0.65rem;
+    gap: 0.45rem;
+  }
+
+  .brand-link {
+    font-size: 1.12rem;
+  }
+
+  .header-sliders {
+    display: none;
+  }
+
+  .hardware-bar {
+    gap: 0.35rem;
+    margin-left: auto;
+  }
+
+  .fid-btn {
+    font-size: 0.66rem;
+    padding: 0.26rem 0.42rem;
+  }
+
+  .fid-btn[data-mode='auto'] {
+    display: none;
+  }
+
+  .audio-power-btn {
+    font-size: 0.68rem;
+    padding: 0.26rem 0.46rem;
+    max-width: 145px;
+  }
+
+  #audio-status-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #header-track-code {
+    display: none;
+  }
+
+  .page-shell {
+    padding: 0.4rem 0.4rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hifi-stage-wrap {
+    border-radius: 10px;
+  }
+
+  .hifi-stage-wrap.is-fullscreen {
+    inset: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Single-line touch-swipe camera & utility bar on mobile */
+  .room-topbar {
+    padding: 0.4rem 0.5rem;
+    gap: 0.4rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .room-topbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .station-tabs,
+  .room-topbar-right {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .station-btn,
+  .util-btn {
+    white-space: nowrap;
+    padding: 0.36rem 0.62rem;
+    font-size: 0.72rem;
+  }
+
+  .canvas-viewport {
+    height: clamp(290px, 47dvh, 460px);
+  }
+
+  .room-sound-invite {
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 0.65rem;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.71rem;
+    padding: 0.46rem 0.7rem;
+    border-radius: 10px;
+  }
+
+  /* Thumb-friendly mobile TV controls & swipeable disc shelf */
+  .desk-control-strip {
+    padding: 0.55rem 0.55rem;
+    gap: 0.5rem;
+  }
+
+  .tv-music-controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.36rem;
+  }
+
+  .tv-search-wrap {
+    grid-column: 1 / -1;
+    max-width: none;
+    min-width: 0;
+    order: -1;
+  }
+
+  /* 16px prevents iOS Safari automatic page zoom when focusing search input! */
+  .tv-search-input {
+    font-size: 16px;
+    padding: 0.42rem 0.68rem;
+  }
+
+  .tv-music-controls .hw-btn {
+    min-height: 38px;
+    padding: 0.32rem 0.35rem;
+    font-size: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  #btn-vcr-play {
+    grid-column: span 2;
+  }
+
+  #btn-vcr-autoplay {
+    grid-column: span 2;
+  }
+
+  /* Horizontal swipe rail for music discs */
+  .vhs-shelf-inline {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .vhs-shelf-inline::-webkit-scrollbar {
+    display: none;
+  }
+
+  .vhs-cassette-chip,
+  .strip-label {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .vhs-cassette-chip {
+    min-height: 36px;
+    padding: 0.34rem 0.68rem;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .canvas-viewport {
+    height: 66dvh;
   }
 }

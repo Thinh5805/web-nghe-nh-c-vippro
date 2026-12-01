@@ -13,10 +13,42 @@ export class AlbumPlayer {
 
     this.audio = new Audio();
     this.audio.preload = 'metadata';
+    this.audio.playsInline = true;
     this.coverImages = new Map(); // coverUrl -> HTMLImageElement
     this.listeners = new Set();
 
     this._bindAudioEvents();
+    this._setupMediaSession();
+  }
+
+  _setupMediaSession() {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.setActionHandler('play', () => this.togglePlay());
+      navigator.mediaSession.setActionHandler('pause', () => this.togglePlay());
+      navigator.mediaSession.setActionHandler('previoustrack', () => this.prevTrack());
+      navigator.mediaSession.setActionHandler('nexttrack', () => this.nextTrack());
+    } catch {}
+  }
+
+  _updateMediaSessionMetadata() {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') {
+      return;
+    }
+    const trk = this.getCurrentTrack();
+    if (!this.currentAlbum || !trk) return;
+    const coverUrl = this.getActiveCoverUrl();
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: trk.title,
+        artist: trk.artist || this.currentAlbum.artist,
+        album: this.currentAlbum.title,
+        artwork: coverUrl
+          ? [{ src: new URL(coverUrl, window.location.href).href, sizes: '512x512', type: 'image/jpeg' }]
+          : []
+      });
+      navigator.mediaSession.playbackState = this.playing ? 'playing' : 'paused';
+    } catch {}
   }
 
   getCoverImage(url) {
@@ -51,6 +83,7 @@ export class AlbumPlayer {
   }
 
   emit() {
+    this._updateMediaSessionMetadata();
     const state = this.getState();
     this.listeners.forEach((fn) => fn(state));
   }
