@@ -190,6 +190,11 @@ export class AlbumPlayer {
     this.currentAlbum = album;
     this.error = null;
 
+    // Warm per-track cover images into memory so CRT TV switches song covers with zero delay
+    album.tracks?.forEach((t) => {
+      if (t.coverUrl) this.getCoverImage(t.coverUrl);
+    });
+
     if (!isSameAlbum) {
       await this.sound?.playVcrInsert();
     } else {

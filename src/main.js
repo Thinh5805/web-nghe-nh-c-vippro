@@ -4,13 +4,6 @@ import { CrtScreenRenderer } from './tv/CrtScreenRenderer.js';
 import { BasicTerminal } from './pc/BasicTerminal.js';
 import { RoomScene } from './scene/RoomScene.js';
 
-function formatTime(sec) {
-  if (!Number.isFinite(sec) || sec < 0) return '00:00';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
 // Initialize core engines
 const sound = new SoundEngine();
 const albumPlayer = new AlbumPlayer(sound);
@@ -18,7 +11,6 @@ const crt = new CrtScreenRenderer(sound, albumPlayer);
 const basic = new BasicTerminal(sound);
 
 let effectiveFidelity = 'hifi';
-let isDraggingSeek = false;
 
 // DOM references
 const vhsShelfEl = document.getElementById('vhs-shelf-inline');
@@ -48,22 +40,6 @@ const btnTvUp = document.getElementById('btn-tv-up');
 const btnTvDown = document.getElementById('btn-tv-down');
 const btnTvEnter = document.getElementById('btn-tv-enter');
 const btnVcrPlay = document.getElementById('btn-vcr-play');
-
-// Synchronized Now-Playing Drawer DOM
-const nowPlayingDrawer = document.getElementById('vcr-nowplaying-drawer');
-const drawerCoverEl = document.getElementById('drawer-album-cover');
-const drawerCodeEl = document.getElementById('drawer-album-code');
-const drawerTitleEl = document.getElementById('drawer-album-title');
-const drawerNowTrackEl = document.getElementById('drawer-now-track');
-const drawerBtnPrev = document.getElementById('drawer-btn-prev');
-const drawerBtnPlay = document.getElementById('drawer-btn-play');
-const drawerBtnNext = document.getElementById('drawer-btn-next');
-const drawerBtnAuto = document.getElementById('drawer-btn-auto');
-const drawerBtnEject = document.getElementById('drawer-btn-eject');
-const drawerSeekSlider = document.getElementById('drawer-seek-slider');
-const drawerTimeCur = document.getElementById('drawer-time-cur');
-const drawerTimeDur = document.getElementById('drawer-time-dur');
-const drawerTracklistEl = document.getElementById('drawer-tracklist');
 
 // 1. Boot Three.js Interactive 3D Room
 const roomScene = new RoomScene({
@@ -147,8 +123,6 @@ function renderAlbumShelves(albums, activeAlbumId) {
   }
 }
 
-let renderedDrawerAlbumId = null;
-
 function syncAllUiState() {
   const sState = sound.getState();
   const aState = albumPlayer.getState();
@@ -158,6 +132,10 @@ function syncAllUiState() {
 
   roomScene.refreshAlbumCovers();
   renderAlbumShelves(aState.albums, curAlbum?.id || null);
+
+  if (curAlbum) {
+    soundInviteBtn.hidden = true;
+  }
 
   // Sync TV Power & Play buttons
   btnTvPower.textContent = cState.powered ? '⏻ TV: BẬT' : '⏻ TV: TẮT';
@@ -192,67 +170,9 @@ function syncAllUiState() {
   btnRainToggle.classList.toggle('is-on', sState.rainEnabled && !sState.muted);
   btnMuteToggle.textContent = sState.muted ? '🔇' : '🔊';
 
-  const autoText = `↻ Tự động: ${aState.autoPlay ? 'BẬT' : 'TẮT'}`;
   const btnStripAuto = document.getElementById('btn-vcr-autoplay');
-  btnStripAuto.textContent = autoText;
+  btnStripAuto.textContent = `↻ Tự động: ${aState.autoPlay ? 'BẬT' : 'TẮT'}`;
   btnStripAuto.classList.toggle('is-active', aState.autoPlay);
-  drawerBtnAuto.textContent = autoText;
-  drawerBtnAuto.classList.toggle('is-active', aState.autoPlay);
-
-  if (!curAlbum) {
-    nowPlayingDrawer.hidden = true;
-    renderedDrawerAlbumId = null;
-  } else {
-    nowPlayingDrawer.hidden = false;
-    soundInviteBtn.hidden = true;
-
-    const activeCoverUrl = curTrack?.coverUrl || curAlbum.coverUrl;
-    if (activeCoverUrl) {
-      if (drawerCoverEl.getAttribute('src') !== activeCoverUrl) {
-        drawerCoverEl.src = activeCoverUrl;
-      }
-      drawerCoverEl.hidden = false;
-    } else {
-      drawerCoverEl.hidden = true;
-    }
-
-    drawerCodeEl.textContent = `${curAlbum.code} · ĐANG PHÁT TRÊN MÀN HÌNH TV (${curAlbum.trackCount} BÀI)`;
-    drawerTitleEl.textContent = `${curAlbum.title} — ${curAlbum.artist}`;
-    drawerNowTrackEl.textContent = aState.error
-      ? `⚠ ${aState.error}`
-      : curTrack
-        ? `${aState.loading ? '⏳ Đang tải' : aState.playing ? '▶ Đang phát' : '⏸ Tạm dừng'}: ${curTrack.number}. ${curTrack.title}${curTrack.artist && curTrack.artist !== curAlbum.artist ? ` (${curTrack.artist})` : ''}`
-        : 'Chọn bài hát bên dưới';
-
-    drawerBtnPlay.textContent = aState.playing ? '⏸ Tạm dừng' : '▶ Phát nhạc';
-    drawerTimeCur.textContent = formatTime(aState.currentTime);
-    drawerTimeDur.textContent = formatTime(aState.duration);
-
-    if (!isDraggingSeek) {
-      const ratio = aState.duration > 0 ? Math.round((aState.currentTime / aState.duration) * 1000) : 0;
-      drawerSeekSlider.value = String(ratio);
-    }
-
-    if (renderedDrawerAlbumId !== curAlbum.id) {
-      renderedDrawerAlbumId = curAlbum.id;
-      drawerTracklistEl.innerHTML = curAlbum.tracks
-        .map(
-          (t, i) => `
-          <button type="button" class="drawer-track-btn" data-play-track-idx="${i}">
-            <span class="drawer-track-num">${t.number}</span>
-            ${t.coverUrl ? `<img src="${t.coverUrl}" alt="" class="drawer-track-thumb" loading="lazy" />` : ''}
-            <span class="drawer-track-name">${t.title}</span>
-          </button>
-        `
-        )
-        .join('');
-    }
-
-    drawerTracklistEl.querySelectorAll('.drawer-track-btn').forEach((btn) => {
-      const isCur = Number(btn.dataset.playTrackIdx) === aState.currentTrackIndex;
-      btn.classList.toggle('is-playing', isCur);
-    });
-  }
 }
 
 albumPlayer.onChange(syncAllUiState);
@@ -352,7 +272,6 @@ function updateHeaderVu() {
 }
 requestAnimationFrame(updateHeaderVu);
 
-// TV Power, Search & Up/Down Arrow Buttons
 btnTvPower.addEventListener('click', () => {
   sound.ensureContext();
   crt.togglePower();
@@ -440,31 +359,6 @@ document.getElementById('btn-vcr-next').addEventListener('click', () => albumPla
 document.getElementById('btn-vcr-autoplay').addEventListener('click', () => albumPlayer.toggleAutoPlay());
 document.getElementById('btn-vcr-eject').addEventListener('click', () => albumPlayer.ejectAlbum());
 
-drawerBtnPrev.addEventListener('click', () => albumPlayer.prevTrack());
-drawerBtnPlay.addEventListener('click', () => albumPlayer.togglePlay());
-drawerBtnNext.addEventListener('click', () => albumPlayer.nextTrack());
-drawerBtnAuto.addEventListener('click', () => albumPlayer.toggleAutoPlay());
-drawerBtnEject.addEventListener('click', () => albumPlayer.ejectAlbum());
-
-drawerSeekSlider.addEventListener('pointerdown', () => {
-  isDraggingSeek = true;
-});
-drawerSeekSlider.addEventListener('change', (e) => {
-  albumPlayer.seekToRatio(Number(e.target.value) / 1000);
-  isDraggingSeek = false;
-});
-drawerSeekSlider.addEventListener('input', (e) => {
-  if (albumPlayer.duration > 0) {
-    drawerTimeCur.textContent = formatTime((Number(e.target.value) / 1000) * albumPlayer.duration);
-  }
-});
-
-drawerTracklistEl.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-play-track-idx]');
-  if (!btn) return;
-  albumPlayer.playTrack(Number(btn.dataset.playTrackIdx));
-});
-
 document.addEventListener('click', (e) => {
   const trigger = e.target.closest('[data-album-id]');
   if (!trigger) return;
@@ -501,7 +395,6 @@ window.addEventListener('keydown', (e) => {
     }
   }
 
-  // Up / Down Arrows & Enter control the TV Song Selector!
   if (e.key === 'ArrowUp') {
     e.preventDefault();
     sound.ensureContext();
