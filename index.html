@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="vi" data-fidelity="hifi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#080b10" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>VHS Music Room</title>
+    <meta
+      name="description"
+      content="Không gian phòng nghe nhạc 3D tương tác với đĩa nhạc, màn hình TV CRT tìm kiếm bài hát và tiếng mưa đêm."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-DLwsiAcO.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-A5DFt0b2.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DyGCvX7J.css">
+  </head>
+  <body>
+    <!-- Top Sticky Hardware Header -->
+    <header class="site-header" id="top">
+      <div class="header-inner">
+        <div class="brand-nav">
+          <a href="#top" class="brand-link">VHS Music Room</a>
+          <div class="header-sliders">
+            <label title="Âm lượng tổng">
+              <span>Vol</span>
+              <input type="range" id="slider-master-vol" min="0" max="100" value="82" />
+            </label>
+            <label title="Âm lượng tiếng mưa">
+              <span>Mưa</span>
+              <input type="range" id="slider-rain-vol" min="0" max="100" value="42" />
+            </label>
+          </div>
+        </div>
+
+        <div class="hardware-bar">
+          <div class="fidelity-switch" role="group" aria-label="Visual Fidelity Mode">
+            <button type="button" class="fid-btn is-active" data-mode="hifi" title="Phòng 3D WebGL đầy đủ">
+              <span class="led"></span>HI-FI
+            </button>
+            <button type="button" class="fid-btn" data-mode="lofi" title="Chế độ rút gọn nhẹ máy">
+              LO-FI
+            </button>
+            <button type="button" class="fid-btn" data-mode="auto" title="Tự động theo cấu hình">
+              AUTO
+            </button>
+          </div>
+
+          <div class="audio-pill" id="header-audio-pill">
+            <button
+              type="button"
+              class="audio-power-btn is-pulsing"
+              id="btn-audio-start"
+              title="Phát / Tạm dừng nhạc"
+            >
+              <span class="vu-mini" id="header-vu" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </span>
+              <span id="audio-status-label">Bật nghe nhạc</span>
+            </button>
+            <button type="button" class="icon-btn" id="btn-track-next" title="Bài tiếp theo">
+              <span id="header-track-code">NEXT</span> ⏭
+            </button>
+            <button type="button" class="icon-btn is-on" id="btn-rain-toggle" title="Bật / Tắt tiếng mưa rơi">
+              🌧
+            </button>
+            <button type="button" class="icon-btn" id="btn-mute-toggle" title="Tắt / Mở toàn bộ tiếng">
+              🔊
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <section class="stage-section" aria-label="Không gian phòng nghe nhạc 3D">
+        <!-- HI-FI 3D Interactive Room -->
+        <div class="hifi-stage-wrap" id="hifi-stage-wrap">
+          <div class="room-topbar">
+            <div class="station-tabs" id="station-tabs" role="tablist" aria-label="Góc nhìn trong phòng">
+              <button type="button" class="station-btn is-active" data-station="overview">Toàn cảnh</button>
+              <button type="button" class="station-btn" data-station="tv">TV Nghe Nhạc</button>
+              <button type="button" class="station-btn" data-station="tapes">Đĩa / Băng Nhạc</button>
+              <button type="button" class="station-btn" data-station="audio">Dàn Hi-Fi</button>
+              <button type="button" class="station-btn" data-station="window">Cửa sổ mưa</button>
+              <button type="button" class="station-btn" data-station="frame">Khung ảnh</button>
+              <button type="button" class="station-btn" data-station="pc">Thông tin</button>
+            </div>
+            <div class="room-topbar-right">
+              <button type="button" class="util-btn" id="btn-lamp-quick" title="Bật / Tắt đèn bàn">
+                💡 Đèn bàn
+              </button>
+              <button type="button" class="util-btn" id="btn-window-quick" title="Hé mở / Đóng cửa sổ mưa">
+                🪟 Cửa sổ
+              </button>
+              <button type="button" class="util-btn" id="btn-fullscreen-room" title="Phóng to toàn màn hình">
+                ⛶ Toàn màn hình
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport" id="room-canvas-container">
+            <button type="button" class="room-sound-invite" id="room-sound-invite">
+              <span class="invite-dot"></span>
+              <span>Ấn vào đĩa nhạc bên trái TV để mở danh sách &amp; bật nghe nhạc</span>
+            </button>
+
+            <div class="room-tooltip" id="room-tooltip" hidden></div>
+          </div>
+
+          <!-- Streamlined TV Power, Song Search & Arrow Selection Strip -->
+          <div class="desk-control-strip">
+            <div class="strip-group tv-music-controls">
+              <button type="button" class="hw-btn is-active" id="btn-tv-power" title="Bật hoặc Tắt màn hình TV">
+                ⏻ TV: BẬT
+              </button>
+
+              <div class="tv-search-wrap">
+                <input
+                  type="search"
+                  id="tv-search-input"
+                  class="tv-search-input"
+                  placeholder="🔍 Tìm bài hát hoặc ca sĩ trên TV..."
+                  autocomplete="off"
+                />
+              </div>
+
+              <button type="button" class="hw-btn" id="btn-tv-up" title="Mũi tên Lên chọn bài (Phím ↑)">
+                ▲ Lên
+              </button>
+              <button type="button" class="hw-btn" id="btn-tv-down" title="Mũi tên Xuống chọn bài (Phím ↓)">
+                ▼ Xuống
+              </button>
+              <button type="button" class="hw-btn hw-btn-accent" id="btn-tv-enter" title="Phát mục đang chọn (Enter)">
+                ⏎ Phát chọn
+              </button>
+
+              <button type="button" class="hw-btn" id="btn-vcr-prev" title="Bài trước">⏮</button>
+              <button type="button" class="hw-btn" id="btn-vcr-play" title="Bật nghe nhạc / Tạm dừng">
+                ▶ Nghe nhạc
+              </button>
+              <button type="button" class="hw-btn" id="btn-vcr-next" title="Bài tiếp theo">⏭</button>
+              <button type="button" class="hw-btn" id="btn-vcr-autoplay" title="Tự động phát từ trên xuống dưới">
+                ↻ Tự động: BẬT
+              </button>
+              <button type="button" class="hw-btn hw-btn-warn" id="btn-vcr-eject" title="Đổi đĩa / Nhả băng">
+                ⏏ Đổi đĩa
+              </button>
+            </div>
+
+            <div class="strip-group vhs-shelf-inline" id="vhs-shelf-inline" aria-label="Đĩa nhạc">
+              <span class="strip-label">ĐĨA NHẠC</span>
+              <span class="mono-dim">Đang tải danh sách đĩa nhạc...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- LO-FI Lightweight Mode View -->
+        <div class="lofi-banner" id="lofi-banner" hidden>
+          <div class="lofi-ascii-head">
+            <span class="mono-badge">CHẾ ĐỘ LO-FI · ĐÃ TẠM DỪNG ĐỒ HỌA 3D</span>
+            <button type="button" class="hw-btn is-active" id="btn-return-hifi">Bật lại phòng 3D HI-FI</button>
+          </div>
+          <div class="album-grid" id="lofi-album-grid"></div>
+        </div>
+      </section>
+    </main>
+
+  </body>
+</html>

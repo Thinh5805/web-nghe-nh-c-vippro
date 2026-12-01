@@ -1,0 +1,628 @@
+{
+  "albums": [
+    {
+      "id": "hom-nay-nghe-gi",
+      "code": "DISC-01",
+      "folderName": "Hôm nay nghe gì",
+      "title": "Hôm nay nghe gì",
+      "artist": "Nhiều nghệ sĩ",
+      "spineTitle": "HÔM NAY NGHE GÌ · NHIỀU NG",
+      "trackCount": 16,
+      "hasCover": true,
+      "coverUrl": "./api/cover/5adaceb4d579.jpg",
+      "shellColor": "#221c29",
+      "labelBg": "#f4e9ec",
+      "labelStripe": "#e11d48",
+      "glowColor": "#fb7185",
+      "glowRgb": [
+        0.95,
+        0.36,
+        0.52
+      ],
+      "tracks": [
+        {
+          "index": 0,
+          "number": "01",
+          "title": "‘ NHỨC TIỀM THỨC |",
+          "artist": "Anh Trai Vượt Ngàn Chông Gai, Hà An Huy",
+          "fileName": "‘ NHỨC TIỀM THỨC _ - Anh Trai Vượt Ngàn Chông Gai, Hà An Huy.m4a",
+          "coverUrl": "./api/cover/5adaceb4d579.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-01.m4a"
+        },
+        {
+          "index": 1,
+          "number": "02",
+          "title": "Ai Làm Em Buồn",
+          "artist": "MONO, EmceeDan",
+          "fileName": "Ai Làm Em Buồn - MONO, EmceeDan.m4a",
+          "coverUrl": "./api/cover/a2c175a911e0.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-02.m4a"
+        },
+        {
+          "index": 2,
+          "number": "03",
+          "title": "chờ chút... (feat. CONGB)",
+          "artist": "TINH HÀ \"SAY HI\", CONGB",
+          "fileName": "chờ chút... (feat. CONGB) - TINH HÀ _SAY HI_, CONGB.m4a",
+          "coverUrl": "./api/cover/b96ee6ee4322.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-03.m4a"
+        },
+        {
+          "index": 3,
+          "number": "04",
+          "title": "Dạt Vào Tim Em",
+          "artist": "Anh Trai Vượt Ngàn Chông Gai, CHARLES., Thai VG, Cheng",
+          "fileName": "Dạt Vào Tim Em - Anh Trai Vượt Ngàn Chông Gai, CHARLES., Thai VG, Cheng.m4a",
+          "coverUrl": "./api/cover/5adaceb4d579.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-04.m4a"
+        },
+        {
+          "index": 4,
+          "number": "05",
+          "title": "Em (feat. SOOBIN)",
+          "artist": "Binz, SOOBIN",
+          "fileName": "Em (feat. SOOBIN) - Binz, SOOBIN.m4a",
+          "coverUrl": "./api/cover/e9939d7fd89d.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-05.m4a"
+        },
+        {
+          "index": 5,
+          "number": "06",
+          "title": "Em Không Quay Về",
+          "artist": "Anh Trai Vượt Ngàn Chông Gai, Hoàng Tôn",
+          "fileName": "Em Không Quay Về - Anh Trai Vượt Ngàn Chông Gai, Hoàng Tôn.m4a",
+          "coverUrl": "./api/cover/5adaceb4d579.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-06.m4a"
+        },
+        {
+          "index": 6,
+          "number": "07",
+          "title": "Giữ Anh Cho Ngày Hôm Qua",
+          "artist": "Hoàng Dũng, Rhymastic, Lelarec",
+          "fileName": "Giữ Anh Cho Ngày Hôm Qua - Hoàng Dũng, Rhymastic, Lelarec.m4a",
+          "coverUrl": "./api/cover/544279bfe301.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-07.m4a"
+        },
+        {
+          "index": 7,
+          "number": "08",
+          "title": "hoá ra…",
+          "artist": "GREY D",
+          "fileName": "hoá ra… - GREY D.m4a",
+          "coverUrl": "./api/cover/a9258a9de3bf.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-08.m4a"
+        },
+        {
+          "index": 8,
+          "number": "09",
+          "title": "một đời",
+          "artist": "14 Casper, Bon Nghiêm, buitruonglinh",
+          "fileName": "một đời - 14 Casper, Bon Nghiêm, buitruonglinh.m4a",
+          "coverUrl": "./api/cover/ae045c2d2ed4.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-09.m4a"
+        },
+        {
+          "index": 9,
+          "number": "10",
+          "title": "MOVE ON",
+          "artist": "Anh Trai Vượt Ngàn Chông Gai, Hoàng Tôn, Osad, Thái Lê Minh Hiếu",
+          "fileName": "MOVE ON - Anh Trai Vượt Ngàn Chông Gai, Hoàng Tôn, Osad, Thái Lê Minh Hiếu.m4a",
+          "coverUrl": "./api/cover/9ce70f1deefe.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-10.m4a"
+        },
+        {
+          "index": 10,
+          "number": "11",
+          "title": "Như Một Người Rưng",
+          "artist": "Osad, Hà An Huy",
+          "fileName": "Như Một Người Rưng - Osad, Hà An Huy.m4a",
+          "coverUrl": "./api/cover/3cea7d92e004.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-11.m4a"
+        },
+        {
+          "index": 11,
+          "number": "12",
+          "title": "Quá Đủ Rồi",
+          "artist": "CoolKid",
+          "fileName": "Quá Đủ Rồi - CoolKid.m4a",
+          "coverUrl": "./api/cover/a0644e5bdbb4.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-12.m4a"
+        },
+        {
+          "index": 12,
+          "number": "13",
+          "title": "Sandwich & Story",
+          "artist": "MONO, EmceeDan",
+          "fileName": "Sandwich & Story - MONO, EmceeDan.m4a",
+          "coverUrl": "./api/cover/ef3086694fec.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-13.m4a"
+        },
+        {
+          "index": 13,
+          "number": "14",
+          "title": "TIẾNG RU CỘI NGUỒN",
+          "artist": "Anh Trai Vượt Ngàn Chông Gai, Thuận Nguyễn, Đông Hùng, Toki Thành Thỏ, Cheng, K.O, Duy Khánh 周周, Osad, Hà An Huy",
+          "fileName": "TIẾNG RU CỘI NGUỒN - Anh Trai Vượt Ngàn Chông Gai, Thuận Nguyễn, Đông Hùng, Toki Thành Thỏ, Cheng, K.O, Duy Khánh 周周, Osad, Hà An Huy.m4a",
+          "coverUrl": "./api/cover/2a7e8b465ec5.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-14.m4a"
+        },
+        {
+          "index": 14,
+          "number": "15",
+          "title": "Wrong Times (Remake)",
+          "artist": "YoungPuppy, Dangrangto",
+          "fileName": "Wrong Times (Remake) - YoungPuppy, Dangrangto.m4a",
+          "coverUrl": "./api/cover/60b2e75694c3.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-15.m4a"
+        },
+        {
+          "index": 15,
+          "number": "16",
+          "title": "xương rồng (intro)",
+          "artist": "Dangrangto, DONAL",
+          "fileName": "xương rồng (intro) - Dangrangto, DONAL.m4a",
+          "coverUrl": "./api/cover/117ac9c7ea3e.jpg",
+          "url": "./media/hom-nay-nghe-gi/track-16.m4a"
+        }
+      ]
+    },
+    {
+      "id": "hvl",
+      "code": "DISC-02",
+      "folderName": "HVL",
+      "title": "HVL",
+      "artist": "RPT MCK",
+      "spineTitle": "HVL · RPT MCK",
+      "trackCount": 30,
+      "hasCover": true,
+      "coverUrl": "./api/cover/9d343a5ed499.jpg",
+      "shellColor": "#1a2620",
+      "labelBg": "#e6f4ec",
+      "labelStripe": "#059669",
+      "glowColor": "#34d399",
+      "glowRgb": [
+        0.22,
+        0.84,
+        0.58
+      ],
+      "tracks": [
+        {
+          "index": 0,
+          "number": "01",
+          "title": "Elegie",
+          "artist": "RPT MCK",
+          "fileName": "01 - Elegie.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-01.m4a"
+        },
+        {
+          "index": 1,
+          "number": "02",
+          "title": "IDK",
+          "artist": "RPT MCK",
+          "fileName": "02 - IDK.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-02.m4a"
+        },
+        {
+          "index": 2,
+          "number": "03",
+          "title": "Wtf Bby I'm Lit",
+          "artist": "RPT MCK",
+          "fileName": "03 - Wtf Bby I_m Lit.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-03.m4a"
+        },
+        {
+          "index": 3,
+          "number": "04",
+          "title": "Anh Không Muốn Nó Dễ Dàng",
+          "artist": "RPT MCK",
+          "fileName": "04 - Anh Không Muốn Nó Dễ Dàng.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-04.m4a"
+        },
+        {
+          "index": 4,
+          "number": "05",
+          "title": "Baby (feat. marzuz)",
+          "artist": "RPT MCK",
+          "fileName": "05 - Baby (feat. marzuz).m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-05.m4a"
+        },
+        {
+          "index": 5,
+          "number": "06",
+          "title": "Yêu Anh Giết Anh",
+          "artist": "RPT MCK",
+          "fileName": "06 - Yêu Anh Giết Anh.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-06.m4a"
+        },
+        {
+          "index": 6,
+          "number": "07",
+          "title": "Mắt Môi Tay Chân (feat. Tage)",
+          "artist": "RPT MCK",
+          "fileName": "07 - Mắt Môi Tay Chân (feat. Tage).m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-07.m4a"
+        },
+        {
+          "index": 7,
+          "number": "08",
+          "title": "Đao Của Anh Vừa",
+          "artist": "RPT MCK",
+          "fileName": "08 - Đao Của Anh Vừa.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-08.m4a"
+        },
+        {
+          "index": 8,
+          "number": "09",
+          "title": "Là Gì Của Nhau",
+          "artist": "RPT MCK",
+          "fileName": "09 - Là Gì Của Nhau.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-09.m4a"
+        },
+        {
+          "index": 9,
+          "number": "10",
+          "title": "Night In Prague",
+          "artist": "RPT MCK",
+          "fileName": "10 - Night In Prague.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-10.m4a"
+        },
+        {
+          "index": 10,
+          "number": "11",
+          "title": "Một Cái Ôm",
+          "artist": "RPT MCK",
+          "fileName": "11 - Một Cái Ôm.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-11.m4a"
+        },
+        {
+          "index": 11,
+          "number": "12",
+          "title": "Liệm",
+          "artist": "RPT MCK",
+          "fileName": "12 - Liệm.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-12.m4a"
+        },
+        {
+          "index": 12,
+          "number": "13",
+          "title": "Nếu Như Ta Chẳng Còn (feat. A$AP Ướt Mi)",
+          "artist": "RPT MCK",
+          "fileName": "13 - Nếu Như Ta Chẳng Còn (feat. A$AP Ướt Mi).m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-13.m4a"
+        },
+        {
+          "index": 13,
+          "number": "14",
+          "title": "Ai Mới Là Kẻ Xấu Xa",
+          "artist": "RPT MCK",
+          "fileName": "14 - Ai Mới Là Kẻ Xấu Xa.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-14.m4a"
+        },
+        {
+          "index": 14,
+          "number": "15",
+          "title": "Slippery (feat. Tùng Dương)",
+          "artist": "RPT MCK",
+          "fileName": "15 - Slippery (feat. Tùng Dương).m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-15.m4a"
+        },
+        {
+          "index": 15,
+          "number": "16",
+          "title": "Intenpol",
+          "artist": "RPT MCK",
+          "fileName": "16 - Intenpol.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-16.m4a"
+        },
+        {
+          "index": 16,
+          "number": "17",
+          "title": "Tây Thi",
+          "artist": "RPT MCK",
+          "fileName": "17 - Tây Thi.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-17.m4a"
+        },
+        {
+          "index": 17,
+          "number": "18",
+          "title": "Hút và Hút",
+          "artist": "RPT MCK",
+          "fileName": "18 - Hút và Hút.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-18.m4a"
+        },
+        {
+          "index": 18,
+          "number": "19",
+          "title": "Dưa Chua",
+          "artist": "RPT MCK",
+          "fileName": "19 - Dưa Chua.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-19.m4a"
+        },
+        {
+          "index": 19,
+          "number": "20",
+          "title": "Xa Xôi (feat. Obito)",
+          "artist": "RPT MCK",
+          "fileName": "20 - Xa Xôi (feat. Obito).m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-20.m4a"
+        },
+        {
+          "index": 20,
+          "number": "21",
+          "title": "Che Phủ",
+          "artist": "RPT MCK",
+          "fileName": "21 - Che Phủ.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-21.m4a"
+        },
+        {
+          "index": 21,
+          "number": "22",
+          "title": "Oanh M = Thuoc",
+          "artist": "RPT MCK",
+          "fileName": "22 - Oanh M = Thuoc.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-22.m4a"
+        },
+        {
+          "index": 22,
+          "number": "23",
+          "title": "Ghet Xog Lai Thik",
+          "artist": "RPT MCK",
+          "fileName": "23 - Ghet Xog Lai Thik.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-23.m4a"
+        },
+        {
+          "index": 23,
+          "number": "24",
+          "title": "Nhìn Kẻ Thù Của Tao",
+          "artist": "RPT MCK",
+          "fileName": "24 - Nhìn Kẻ Thù Của Tao.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-24.m4a"
+        },
+        {
+          "index": 24,
+          "number": "25",
+          "title": "Envy (feat. THANHDRAW)",
+          "artist": "RPT MCK",
+          "fileName": "25 - Envy (feat. THANHDRAW).m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-25.m4a"
+        },
+        {
+          "index": 25,
+          "number": "26",
+          "title": "Cảm Ơn",
+          "artist": "RPT MCK",
+          "fileName": "26 - Cảm Ơn.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-26.m4a"
+        },
+        {
+          "index": 26,
+          "number": "27",
+          "title": "Không Cần Lo Cho Tao",
+          "artist": "RPT MCK",
+          "fileName": "27 - Không Cần Lo Cho Tao.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-27.m4a"
+        },
+        {
+          "index": 27,
+          "number": "28",
+          "title": "Huh (feat. RPT Orijinn & THANHDRAW)",
+          "artist": "RPT MCK",
+          "fileName": "28 - Huh (feat. RPT Orijinn & THANHDRAW).m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-28.m4a"
+        },
+        {
+          "index": 28,
+          "number": "29",
+          "title": "Nguyễn Văn Mười",
+          "artist": "RPT MCK",
+          "fileName": "29 - Nguyễn Văn Mười.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-29.m4a"
+        },
+        {
+          "index": 29,
+          "number": "30",
+          "title": "Thịt Lợn",
+          "artist": "RPT MCK",
+          "fileName": "30 - Thịt Lợn.m4a",
+          "coverUrl": "./api/cover/9d343a5ed499.jpg",
+          "url": "./media/hvl/track-30.m4a"
+        }
+      ]
+    },
+    {
+      "id": "l2k",
+      "code": "DISC-03",
+      "folderName": "L2K",
+      "title": "L2K",
+      "artist": "Low G",
+      "spineTitle": "L2K · LOW G",
+      "trackCount": 16,
+      "hasCover": true,
+      "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+      "shellColor": "#19252b",
+      "labelBg": "#e4f2f7",
+      "labelStripe": "#0284c7",
+      "glowColor": "#38bdf8",
+      "glowRgb": [
+        0.24,
+        0.74,
+        0.98
+      ],
+      "tracks": [
+        {
+          "index": 0,
+          "number": "01",
+          "title": "Intro - Rap Zone",
+          "artist": "Low G, 52Hz",
+          "fileName": "01 - Intro - Rap Zone - Low G, 52Hz.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-01.m4a"
+        },
+        {
+          "index": 1,
+          "number": "02",
+          "title": "Siêu Sao",
+          "artist": "Low G",
+          "fileName": "02 - Siêu Sao - Low G.m4a",
+          "coverUrl": "./api/cover/c9f9fc39e7a1.jpg",
+          "url": "./media/l2k/track-02.m4a"
+        },
+        {
+          "index": 2,
+          "number": "03",
+          "title": "Nét",
+          "artist": "Low G",
+          "fileName": "03 - Nét - Low G.m4a",
+          "coverUrl": "./api/cover/c9f9fc39e7a1.jpg",
+          "url": "./media/l2k/track-03.m4a"
+        },
+        {
+          "index": 3,
+          "number": "04",
+          "title": "Đừng Để Tiền Rơi",
+          "artist": "Low G",
+          "fileName": "04 - Đừng Để Tiền Rơi - Low G.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-04.m4a"
+        },
+        {
+          "index": 4,
+          "number": "05",
+          "title": "Peace N' Love",
+          "artist": "Low G, My Anh",
+          "fileName": "05 - Peace N' Love - Low G, My Anh.m4a",
+          "coverUrl": "./api/cover/c9f9fc39e7a1.jpg",
+          "url": "./media/l2k/track-05.m4a"
+        },
+        {
+          "index": 5,
+          "number": "06",
+          "title": "Interlude 1 - Cửa Sổ Tình Yêu",
+          "artist": "Low G, 52Hz",
+          "fileName": "06 - Interlude 1 - Cửa Sổ Tình Yêu - Low G, 52Hz.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-06.m4a"
+        },
+        {
+          "index": 6,
+          "number": "07",
+          "title": "Love Game",
+          "artist": "Low G, tlinh",
+          "fileName": "07 - Love Game - Low G, tlinh.m4a",
+          "coverUrl": "./api/cover/c9f9fc39e7a1.jpg",
+          "url": "./media/l2k/track-07.m4a"
+        },
+        {
+          "index": 7,
+          "number": "08",
+          "title": "Giải Cứu Mỹ Nhân",
+          "artist": "Low G, Hoàng Tôn",
+          "fileName": "08 - Giải Cứu Mỹ Nhân - Low G, Hoàng Tôn.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-08.m4a"
+        },
+        {
+          "index": 8,
+          "number": "09",
+          "title": "Interlude 2 - Lời Nhắn Từ Thính Giả",
+          "artist": "Low G, 52Hz",
+          "fileName": "09 - Interlude 2 - Lời Nhắn Từ Thính Giả - Low G, 52Hz.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-09.m4a"
+        },
+        {
+          "index": 9,
+          "number": "10",
+          "title": "In Love",
+          "artist": "Low G, JustaTee",
+          "fileName": "10 - In Love - Low G, JustaTee.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-10.m4a"
+        },
+        {
+          "index": 10,
+          "number": "11",
+          "title": "Nhiều Hơn",
+          "artist": "Low G",
+          "fileName": "11 - Nhiều Hơn - Low G.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-11.m4a"
+        },
+        {
+          "index": 11,
+          "number": "12",
+          "title": "Interlude 3 - Trò Chuyện Đêm Khuya",
+          "artist": "Low G, 52Hz",
+          "fileName": "12 - Interlude 3 - Trò Chuyện Đêm Khuya - Low G, 52Hz.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-12.m4a"
+        },
+        {
+          "index": 12,
+          "number": "13",
+          "title": "Celeb Date",
+          "artist": "Low G",
+          "fileName": "13 - Celeb Date - Low G.m4a",
+          "coverUrl": "./api/cover/c9f9fc39e7a1.jpg",
+          "url": "./media/l2k/track-13.m4a"
+        },
+        {
+          "index": 13,
+          "number": "14",
+          "title": "Long",
+          "artist": "Low G",
+          "fileName": "14 - Long - Low G.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-14.m4a"
+        },
+        {
+          "index": 14,
+          "number": "15",
+          "title": "Tràng Thi",
+          "artist": "Low G",
+          "fileName": "15 - Tràng Thi - Low G.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-15.m4a"
+        },
+        {
+          "index": 15,
+          "number": "16",
+          "title": "Outro - L2K FM",
+          "artist": "Low G, 52Hz",
+          "fileName": "16 - Outro - L2K FM - Low G, 52Hz.m4a",
+          "coverUrl": "./api/cover/610f5a3b0ee7.jpg",
+          "url": "./media/l2k/track-16.m4a"
+        }
+      ]
+    }
+  ]
+}
