@@ -1,9 +1,9 @@
 node_modules/
 dist/
-.audio-cache/
+*.tmp.m4a
 .DS_Store
 Thumbs.db
 *.log
 
-# HVL lossless ALAC folder (~2.13 GB, contains 117 MB file > GitHub 100 MB limit)
+# Raw lossless ALAC source (~2.13 GB); portable AAC version is tracked in .audio-cache/HVL/
 nhạc/HVL/

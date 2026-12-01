@@ -258,21 +258,31 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       return cachedCatalog;
     }
 
-    if (!fs.existsSync(musicRootDir)) {
-      cachedCatalog = [];
-      lastScanAt = now;
-      return cachedCatalog;
-    }
+    const entries = fs.existsSync(musicRootDir)
+      ? fs.readdirSync(musicRootDir, { withFileTypes: true })
+      : [];
+    const cacheEntries = fs.existsSync(cacheRootDir)
+      ? fs.readdirSync(cacheRootDir, { withFileTypes: true })
+      : [];
 
-    const entries = fs.readdirSync(musicRootDir, { withFileTypes: true });
-    const albums = [];
-
+    // Combine album folders from nhạc/ and fallback folders in .audio-cache/ (deduplicated by folder name)
+    const folderSources = new Map();
     entries
       .filter((ent) => ent.isDirectory() || ent.isSymbolicLink())
-      .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
-      .forEach((dirEnt, albumIdx) => {
-        const folderName = dirEnt.name;
-        const folderPath = path.join(musicRootDir, folderName);
+      .forEach((ent) => folderSources.set(ent.name, path.join(musicRootDir, ent.name)));
+    cacheEntries
+      .filter((ent) => ent.isDirectory() || ent.isSymbolicLink())
+      .forEach((ent) => {
+        if (!folderSources.has(ent.name)) {
+          folderSources.set(ent.name, path.join(cacheRootDir, ent.name));
+        }
+      });
+
+    const albums = [];
+
+    Array.from(folderSources.entries())
+      .sort(([a], [b]) => a.localeCompare(b, 'vi'))
+      .forEach(([folderName, folderPath], albumIdx) => {
         let files = [];
         try {
           files = fs.readdirSync(folderPath);
@@ -281,7 +291,7 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
         }
 
         const audioFiles = files
-          .filter((f) => AUDIO_EXTS.has(path.extname(f).toLowerCase()))
+          .filter((f) => AUDIO_EXTS.has(path.extname(f).toLowerCase()) && !f.endsWith('.tmp.m4a'))
           .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
 
         if (audioFiles.length === 0) return;
@@ -292,6 +302,18 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
             .toLowerCase()
             .replace(/[^a-z0-9]+/gi, '-')
             .replace(/^-|-$/g, '') || `album-${albumIdx + 1}`;
+
+        // Optional pre-saved album.json metadata manifest (for cached AAC albums on GitHub)
+        let manifest = null;
+        const manifestPath = path.join(folderPath, 'album.json');
+        if (fs.existsSync(manifestPath)) {
+          try {
+            manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          } catch {}
+        }
+        const manifestTrackMap = new Map(
+          (manifest?.tracks || []).map((t) => [t.fileName.normalize('NFC'), t])
+        );
 
         const coverFile = files.find((f) => IMAGE_EXTS.has(path.extname(f).toLowerCase()));
         if (coverFile && !coverCache.has(albumId)) {
@@ -304,14 +326,15 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           } catch {}
         }
 
-        let detectedAlbumTitle = null;
-        let detectedAlbumArtist = null;
+        let detectedAlbumTitle = manifest?.title || null;
+        let detectedAlbumArtist = manifest?.artist || null;
 
         const tracks = audioFiles.map((fileName, tIdx) => {
           const fullPath = path.resolve(folderPath, fileName);
           const ext = path.extname(fileName).toLowerCase();
           const needCover = !coverCache.has(albumId) && tIdx < 2;
           const meta = ext === '.m4a' ? readM4aMetadata(fullPath, needCover) : {};
+          const mTrack = manifestTrackMap.get(fileName.normalize('NFC'));
 
           if (meta.isAlac) {
             alacFileSet.add(fullPath);
@@ -328,8 +351,9 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
 
           const fallback = parseFilenameFallback(fileName);
           const number = fallback.trackNo || tIdx + 1;
-          const title = meta.title || fallback.cleanTitle;
-          const artist = meta.artist || meta.albumArtist || detectedAlbumArtist || '';
+          const title = meta.title || mTrack?.title || fallback.cleanTitle;
+          const artist =
+            meta.artist || meta.albumArtist || mTrack?.artist || detectedAlbumArtist || '';
           const mediaUrl = `/media/${encodeURIComponent(folderName)}/${encodeURIComponent(fileName)}`;
 
           return {
@@ -452,28 +476,33 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       res.end(entry.buffer);
     });
 
-    // HTTP 206 Byte-Range Audio Streaming with Automatic ALAC-to-AAC Transcoding!
+    // HTTP 206 Byte-Range Audio Streaming with Automatic ALAC-to-AAC Transcoding & Cache Fallback!
     middlewares.use('/media/', async (req, res) => {
       try {
         const cleanUrl = (req.url || '').split('?')[0].replace(/^\/+/, '');
         const parts = cleanUrl.split('/').map((seg) => decodeURIComponent(seg));
         const resolvedSrc = path.resolve(musicRootDir, ...parts);
         const rootResolved = path.resolve(musicRootDir);
+        const resolvedCache = path.resolve(cacheRootDir, ...parts);
+        const cacheRootResolved = path.resolve(cacheRootDir);
 
-        if (!resolvedSrc.startsWith(rootResolved) || !fs.existsSync(resolvedSrc)) {
+        let playablePath = null;
+        if (resolvedSrc.startsWith(rootResolved) && fs.existsSync(resolvedSrc) && fs.statSync(resolvedSrc).isFile()) {
+          playablePath = await resolvePlayableAudioPath(resolvedSrc, parts);
+        } else if (
+          resolvedCache.startsWith(cacheRootResolved) &&
+          fs.existsSync(resolvedCache) &&
+          fs.statSync(resolvedCache).isFile()
+        ) {
+          playablePath = resolvedCache;
+        }
+
+        if (!playablePath) {
           res.statusCode = 404;
           res.end('Audio file not found');
           return;
         }
 
-        const srcStat = fs.statSync(resolvedSrc);
-        if (!srcStat.isFile()) {
-          res.statusCode = 404;
-          res.end('Not a file');
-          return;
-        }
-
-        const playablePath = await resolvePlayableAudioPath(resolvedSrc, parts);
         const stat = fs.statSync(playablePath);
         const ext = path.extname(playablePath).toLowerCase();
         const contentType = MIME_BY_EXT[ext] || 'audio/mp4';
