@@ -42,7 +42,15 @@ const headerVuBars = Array.from(document.querySelectorAll('#header-vu span'));
 const sliderMasterVol = document.getElementById('slider-master-vol');
 const sliderRainVol = document.getElementById('slider-rain-vol');
 
-// Synchronized Now-Playing VCR Drawer DOM
+// TV Controls & Search Input
+const btnTvPower = document.getElementById('btn-tv-power');
+const tvSearchInput = document.getElementById('tv-search-input');
+const btnTvUp = document.getElementById('btn-tv-up');
+const btnTvDown = document.getElementById('btn-tv-down');
+const btnTvEnter = document.getElementById('btn-tv-enter');
+const btnVcrPlay = document.getElementById('btn-vcr-play');
+
+// Synchronized Now-Playing Drawer DOM
 const nowPlayingDrawer = document.getElementById('vcr-nowplaying-drawer');
 const drawerCoverEl = document.getElementById('drawer-album-cover');
 const drawerCodeEl = document.getElementById('drawer-album-code');
@@ -81,16 +89,24 @@ const roomScene = new RoomScene({
   }
 });
 
-// 2. Render VHS Album Shelves (3D Strip & Lo-Fi Cards)
+// Clicking the Search Box directly on the 3D CRT TV focuses tvSearchInput!
+crt.onRequestSearchFocus = () => {
+  if (effectiveFidelity === 'hifi' && roomScene.stationKey !== 'tv') {
+    roomScene.setStation('tv');
+  }
+  tvSearchInput.focus();
+};
+
+// 2. Render Disc / Album Shelves
 function renderAlbumShelves(albums, activeAlbumId) {
   if (!albums.length) {
-    vhsShelfEl.innerHTML = `<span class="strip-label">CUỘN BĂNG ALBUM</span><span class="mono-dim">Chưa có album trong thư mục nhạc/</span>`;
+    vhsShelfEl.innerHTML = `<span class="strip-label">ĐĨA NHẠC</span><span class="mono-dim">Chưa có đĩa nhạc trong thư mục nhạc/</span>`;
     if (lofiAlbumGridEl) lofiAlbumGridEl.innerHTML = '';
     return;
   }
 
   vhsShelfEl.innerHTML =
-    `<span class="strip-label">CUỘN BĂNG ALBUM</span>` +
+    `<span class="strip-label">ĐĨA NHẠC</span>` +
     albums
       .map(
         (alb) => `
@@ -98,10 +114,10 @@ function renderAlbumShelves(albums, activeAlbumId) {
           type="button"
           class="vhs-cassette-chip ${alb.id === activeAlbumId ? 'is-loaded' : ''}"
           data-album-id="${alb.id}"
-          title="Đưa cuộn băng Album ${alb.title} — ${alb.artist} vào TV"
+          title="Mở đĩa nhạc ${alb.title} — ${alb.artist}"
         >
           <span class="spine-dot" style="background:${alb.labelStripe}"></span>
-          <span>📼 ${alb.code}: ${alb.title} — ${alb.artist} (${alb.trackCount} bài)</span>
+          <span>💿 ${alb.title} — ${alb.artist} (${alb.trackCount} bài)</span>
         </button>
       `
       )
@@ -122,7 +138,7 @@ function renderAlbumShelves(albums, activeAlbumId) {
               : `<div class="album-vhs-cover"></div>`
           }
           <div class="album-vhs-info">
-            <div class="album-vhs-code">📼 ${alb.code} · VHS HI-FI</div>
+            <div class="album-vhs-code">💿 ${alb.code}</div>
             <div class="album-vhs-title">${alb.title}</div>
             <div class="album-vhs-sub">${alb.artist} · ${alb.trackCount} bài hát</div>
           </div>
@@ -138,12 +154,26 @@ let renderedDrawerAlbumId = null;
 function syncAllUiState() {
   const sState = sound.getState();
   const aState = albumPlayer.getState();
+  const cState = crt.getState();
   const curAlbum = aState.currentAlbum;
   const curTrack = aState.currentTrack;
 
   roomScene.refreshAlbumCovers();
   renderAlbumShelves(aState.albums, curAlbum?.id || null);
 
+  // Sync TV Power & Play buttons
+  btnTvPower.textContent = cState.powered ? '⏻ TV: BẬT' : '⏻ TV: TẮT';
+  btnTvPower.classList.toggle('is-active', cState.powered);
+  btnTvPower.classList.toggle('is-tv-off', !cState.powered);
+
+  btnVcrPlay.textContent = aState.playing ? '⏸ Tạm dừng' : '▶ Nghe nhạc';
+  btnVcrPlay.classList.toggle('is-active', aState.playing);
+
+  if (document.activeElement !== tvSearchInput && tvSearchInput.value !== cState.searchQuery) {
+    tvSearchInput.value = cState.searchQuery;
+  }
+
+  // Header Audio Pill
   const anyMusicPlaying = aState.playing || sState.musicPlaying;
   btnAudioStart.classList.toggle('is-pulsing', !sState.initialized && !curAlbum);
   btnAudioStart.classList.toggle('is-playing', anyMusicPlaying && !sState.muted);
@@ -152,12 +182,12 @@ function syncAllUiState() {
     audioStatusLabel.textContent = 'Đã tắt tiếng';
   } else if (curAlbum && curTrack) {
     audioStatusLabel.textContent = `${aState.playing ? '▶' : '⏸'} ${curTrack.number}. ${curTrack.title.slice(0, 22)}`;
-    headerTrackCode.textContent = curAlbum.title.toUpperCase().slice(0, 8);
+    headerTrackCode.textContent = curAlbum.title.toUpperCase().slice(0, 10);
   } else if (sState.musicPlaying) {
     audioStatusLabel.textContent = `Synth: ${sState.track.title}`;
     headerTrackCode.textContent = `TRK ${sState.track.number}`;
   } else {
-    audioStatusLabel.textContent = sState.initialized ? 'Tạm dừng' : 'Bật âm thanh';
+    audioStatusLabel.textContent = sState.initialized ? 'Tạm dừng' : 'Bật nghe nhạc';
     headerTrackCode.textContent = 'NEXT';
   }
 
@@ -185,7 +215,7 @@ function syncAllUiState() {
       drawerCoverEl.hidden = true;
     }
 
-    drawerCodeEl.textContent = `${curAlbum.code} · ĐANG PHÁT TRÊN MÀN HÌNH TV CRT (${curAlbum.trackCount} BÀI)`;
+    drawerCodeEl.textContent = `${curAlbum.code} · ĐANG PHÁT TRÊN MÀN HÌNH TV (${curAlbum.trackCount} BÀI)`;
     drawerTitleEl.textContent = `${curAlbum.title} — ${curAlbum.artist}`;
     drawerNowTrackEl.textContent = aState.error
       ? `⚠ ${aState.error}`
@@ -225,13 +255,14 @@ function syncAllUiState() {
 
 albumPlayer.onChange(syncAllUiState);
 sound.onChange(syncAllUiState);
+crt.onChange(syncAllUiState);
 
 albumPlayer.loadCatalog().then((albums) => {
   roomScene.setAlbums(albums);
   renderAlbumShelves(albums, null);
 });
 
-// 3. Fidelity Mode Controller (HI-FI / LO-FI / AUTO)
+// 3. Fidelity Mode Controller
 function resolveAutoFidelity() {
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const lowCores = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2;
@@ -258,7 +289,7 @@ document.querySelectorAll('.fid-btn').forEach((btn) => {
 });
 document.getElementById('btn-return-hifi')?.addEventListener('click', () => applyFidelity('hifi'));
 
-// 4. Audio, Synth & Album Controls
+// 4. Audio, TV Power, Search & Arrow Controls
 soundInviteBtn.addEventListener('click', async () => {
   soundInviteBtn.hidden = true;
   if (albumPlayer.albums.length > 0 && !albumPlayer.currentAlbum) {
@@ -272,10 +303,13 @@ soundInviteBtn.addEventListener('click', async () => {
 
 btnAudioStart.addEventListener('click', async () => {
   soundInviteBtn.hidden = true;
+  if (!crt.powered) crt.togglePower();
   if (albumPlayer.currentAlbum) {
     await albumPlayer.togglePlay();
-  } else if (!sound.initialized) {
-    await sound.startAll();
+  } else if (albumPlayer.albums.length > 0) {
+    roomScene.notifyTapeInserted();
+    roomScene.setStation('tv');
+    await albumPlayer.selectAlbum(albumPlayer.albums[0], { autoStart: true, startTrackIndex: 0 });
   } else {
     await sound.toggleMusic();
   }
@@ -316,7 +350,68 @@ function updateHeaderVu() {
 }
 requestAnimationFrame(updateHeaderVu);
 
-// 5. Room Camera Tabs, VCR Strip & Album Shelf Click Handlers
+// TV Power, Search & Up/Down Arrow Buttons
+btnTvPower.addEventListener('click', () => {
+  sound.ensureContext();
+  crt.togglePower();
+});
+
+tvSearchInput.addEventListener('focus', () => {
+  crt.searchFocused = true;
+  if (effectiveFidelity === 'hifi' && roomScene.stationKey === 'overview') {
+    roomScene.setStation('tv');
+  }
+});
+
+tvSearchInput.addEventListener('blur', () => {
+  crt.searchFocused = false;
+});
+
+tvSearchInput.addEventListener('input', (e) => {
+  crt.setSearchQuery(e.target.value);
+});
+
+tvSearchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    sound.ensureContext();
+    crt.moveCursor(-1);
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    sound.ensureContext();
+    crt.moveCursor(1);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    sound.ensureContext();
+    soundInviteBtn.hidden = true;
+    crt.activateCursor();
+  } else if (e.key === 'Escape') {
+    if (tvSearchInput.value) {
+      tvSearchInput.value = '';
+      crt.clearSearch();
+    } else {
+      tvSearchInput.blur();
+    }
+  }
+});
+
+btnTvUp.addEventListener('click', () => {
+  sound.ensureContext();
+  crt.moveCursor(-1);
+});
+
+btnTvDown.addEventListener('click', () => {
+  sound.ensureContext();
+  crt.moveCursor(1);
+});
+
+btnTvEnter.addEventListener('click', () => {
+  sound.ensureContext();
+  soundInviteBtn.hidden = true;
+  crt.activateCursor();
+});
+
+// 5. Room Camera Tabs & Player Transport
 document.getElementById('station-tabs').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-station]');
   if (!btn) return;
@@ -333,18 +428,15 @@ btnFullscreenRoom.addEventListener('click', () => {
   setTimeout(() => roomScene.resize(), 30);
 });
 
-document.querySelectorAll('[data-tv-ch]').forEach((btn) => {
-  btn.addEventListener('click', () => crt.setChannel(Number(btn.dataset.tvCh)));
-});
-
 document.getElementById('btn-vcr-prev').addEventListener('click', () => albumPlayer.prevTrack());
-document.getElementById('btn-vcr-play').addEventListener('click', () => albumPlayer.togglePlay());
+btnVcrPlay.addEventListener('click', () => {
+  soundInviteBtn.hidden = true;
+  if (!crt.powered) crt.togglePower();
+  albumPlayer.togglePlay();
+});
 document.getElementById('btn-vcr-next').addEventListener('click', () => albumPlayer.nextTrack());
 document.getElementById('btn-vcr-autoplay').addEventListener('click', () => albumPlayer.toggleAutoPlay());
 document.getElementById('btn-vcr-eject').addEventListener('click', () => albumPlayer.ejectAlbum());
-document.getElementById('btn-game-jump').addEventListener('click', () => crt.triggerGameJump());
-document.getElementById('btn-ttx-prev').addEventListener('click', () => crt.prevTeletextPage());
-document.getElementById('btn-ttx-next').addEventListener('click', () => crt.nextTeletextPage());
 
 drawerBtnPrev.addEventListener('click', () => albumPlayer.prevTrack());
 drawerBtnPlay.addEventListener('click', () => albumPlayer.togglePlay());
@@ -371,32 +463,19 @@ drawerTracklistEl.addEventListener('click', (e) => {
   albumPlayer.playTrack(Number(btn.dataset.playTrackIdx));
 });
 
-function syncCrtControls(state) {
-  document.querySelectorAll('[data-tv-ch]').forEach((btn) => {
-    btn.classList.toggle('is-active', Number(btn.dataset.tvCh) === state.channel && state.powered);
-  });
-  document.getElementById('btn-game-jump').hidden = state.channel !== 4;
-  document.getElementById('nightfax-inline').hidden = state.channel !== 3;
-  document.getElementById('ttx-readout').textContent = `P${state.teletextPage}`;
-}
-
-crt.onChange(syncCrtControls);
-syncCrtControls(crt.getState());
-
 document.addEventListener('click', (e) => {
   const trigger = e.target.closest('[data-album-id]');
   if (!trigger) return;
   const albumId = trigger.dataset.albumId;
   soundInviteBtn.hidden = true;
   roomScene.notifyTapeInserted();
-  crt.setChannel(1);
   if (effectiveFidelity === 'hifi') {
     roomScene.setStation('tv');
   }
   albumPlayer.selectAlbum(albumId, { autoStart: true, startTrackIndex: 0 });
 });
 
-// 6. BASIC 1.10 Computer Keyboard & Quick Commands
+// 6. Global Keyboard Shortcuts (Up/Down Arrows + Enter on TV, or BASIC PC when focused)
 pcOverlayBar.addEventListener('click', (e) => {
   const chip = e.target.closest('[data-basic-cmd]');
   if (!chip) return;
@@ -417,10 +496,16 @@ document.getElementById('pc-cmd-form').addEventListener('submit', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  const tag = document.activeElement?.tagName;
+  const activeEl = document.activeElement;
+  const tag = activeEl?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
   if (e.key === 'Escape') {
+    if (crt.searchQuery) {
+      tvSearchInput.value = '';
+      crt.clearSearch();
+      return;
+    }
     if (hifiWrap.classList.contains('is-fullscreen')) {
       hifiWrap.classList.remove('is-fullscreen');
       btnFullscreenRoom.textContent = '⛶ Toàn màn hình';
@@ -438,9 +523,19 @@ window.addEventListener('keydown', (e) => {
     if (basic.handleKeyDown(e)) return;
   }
 
-  if (crt.channel === 4 && (e.code === 'Space' || e.key === 'ArrowUp')) {
+  // Up / Down Arrows & Enter control the TV Song Selector!
+  if (e.key === 'ArrowUp') {
     e.preventDefault();
     sound.ensureContext();
-    crt.triggerGameJump();
+    crt.moveCursor(-1);
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    sound.ensureContext();
+    crt.moveCursor(1);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    sound.ensureContext();
+    soundInviteBtn.hidden = true;
+    crt.activateCursor();
   }
 });

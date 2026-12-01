@@ -470,6 +470,36 @@ input {
   margin-right: 0.25rem;
 }
 
+.tv-search-wrap {
+  flex: 1;
+  min-width: 210px;
+  max-width: 340px;
+}
+
+.tv-search-input {
+  width: 100%;
+  background: #070b12;
+  border: 1px solid var(--border-strong);
+  color: #f8fafc;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  padding: 0.29rem 0.62rem;
+  border-radius: 5px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.tv-search-input:focus {
+  border-color: var(--accent-cool);
+  box-shadow: 0 0 0 2px rgba(107, 184, 255, 0.2);
+}
+
+.hw-btn.is-tv-off {
+  background: #3b181e;
+  color: #fecaca;
+  border-color: #ef4444;
+}
+
 .nightfax-inline {
   display: inline-flex;
   align-items: center;

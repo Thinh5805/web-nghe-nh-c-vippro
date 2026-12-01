@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VHS Album Room</title>
+    <title>VHS Music Room</title>
     <meta
       name="description"
-      content="Không gian phòng nghe nhạc 3D tương tác với băng VHS Album, màn hình TV CRT và tiếng mưa đêm."
+      content="Không gian phòng nghe nhạc 3D tương tác với đĩa nhạc, màn hình TV CRT tìm kiếm bài hát và tiếng mưa đêm."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -35,7 +35,6 @@
         </div>
 
         <div class="hardware-bar">
-          <!-- HI-FI / LO-FI / AUTO Mode Switcher -->
           <div class="fidelity-switch" role="group" aria-label="Visual Fidelity Mode">
             <button type="button" class="fid-btn is-active" data-mode="hifi" title="Phòng 3D WebGL đầy đủ">
               <span class="led"></span>HI-FI
@@ -48,7 +47,6 @@
             </button>
           </div>
 
-          <!-- Compact Audio & Rain Controls -->
           <div class="audio-pill" id="header-audio-pill">
             <button
               type="button"
@@ -59,7 +57,7 @@
               <span class="vu-mini" id="header-vu" aria-hidden="true">
                 <span></span><span></span><span></span><span></span><span></span>
               </span>
-              <span id="audio-status-label">Bật âm thanh</span>
+              <span id="audio-status-label">Bật nghe nhạc</span>
             </button>
             <button type="button" class="icon-btn" id="btn-track-next" title="Bài tiếp theo">
               <span id="header-track-code">NEXT</span> ⏭
@@ -76,15 +74,14 @@
     </header>
 
     <main class="page-shell">
-      <!-- Main 3D / Lo-Fi Music Room Stage -->
       <section class="stage-section" aria-label="Không gian phòng nghe nhạc 3D">
         <!-- HI-FI 3D Interactive Room -->
         <div class="hifi-stage-wrap" id="hifi-stage-wrap">
           <div class="room-topbar">
             <div class="station-tabs" id="station-tabs" role="tablist" aria-label="Góc nhìn trong phòng">
               <button type="button" class="station-btn is-active" data-station="overview">Toàn cảnh</button>
-              <button type="button" class="station-btn" data-station="tv">TV &amp; Đầu VCR</button>
-              <button type="button" class="station-btn" data-station="tapes">Băng VHS Album</button>
+              <button type="button" class="station-btn" data-station="tv">TV Nghe Nhạc</button>
+              <button type="button" class="station-btn" data-station="tapes">Đĩa / Băng Nhạc</button>
               <button type="button" class="station-btn" data-station="audio">Dàn Hi-Fi</button>
               <button type="button" class="station-btn" data-station="pc">BASIC 1.10</button>
               <button type="button" class="station-btn" data-station="window">Cửa sổ mưa</button>
@@ -106,12 +103,11 @@
           <div class="canvas-viewport" id="room-canvas-container">
             <button type="button" class="room-sound-invite" id="room-sound-invite">
               <span class="invite-dot"></span>
-              <span>Ấn vào cuộn băng VHS bên trái TV để mở Album &amp; phát nhạc</span>
+              <span>Ấn vào đĩa nhạc bên trái TV để mở danh sách &amp; bật nghe nhạc</span>
             </button>
 
             <div class="room-tooltip" id="room-tooltip" hidden></div>
 
-            <!-- Contextual BASIC 1.10 Keyboard Bar when focused on Corner PC -->
             <div class="pc-overlay-bar" id="pc-overlay-bar" hidden>
               <div class="pc-quick-chips">
                 <span class="mono-badge">FELIX-BASIC 1.10</span>
@@ -134,36 +130,49 @@
             </div>
           </div>
 
-          <!-- Tactile Hardware Strip under 3D Viewport -->
+          <!-- Streamlined TV Power, Song Search & Arrow Selection Strip -->
           <div class="desk-control-strip">
-            <div class="strip-group">
-              <span class="strip-label">KÊNH TV / VCR</span>
-              <button type="button" class="hw-btn" data-tv-ch="1">CH1 Album VHS</button>
-              <button type="button" class="hw-btn" data-tv-ch="2">CH2 Radar</button>
-              <button type="button" class="hw-btn" data-tv-ch="3">CH3 Nightfax</button>
-              <button type="button" class="hw-btn" data-tv-ch="4">CH4 Game</button>
+            <div class="strip-group tv-music-controls">
+              <button type="button" class="hw-btn is-active" id="btn-tv-power" title="Bật hoặc Tắt màn hình TV">
+                ⏻ TV: BẬT
+              </button>
+
+              <div class="tv-search-wrap">
+                <input
+                  type="search"
+                  id="tv-search-input"
+                  class="tv-search-input"
+                  placeholder="🔍 Tìm bài hát hoặc ca sĩ trên TV..."
+                  autocomplete="off"
+                />
+              </div>
+
+              <button type="button" class="hw-btn" id="btn-tv-up" title="Mũi tên Lên chọn bài (Phím ↑)">
+                ▲ Lên
+              </button>
+              <button type="button" class="hw-btn" id="btn-tv-down" title="Mũi tên Xuống chọn bài (Phím ↓)">
+                ▼ Xuống
+              </button>
+              <button type="button" class="hw-btn hw-btn-accent" id="btn-tv-enter" title="Phát mục đang chọn (Enter)">
+                ⏎ Phát chọn
+              </button>
+
               <button type="button" class="hw-btn" id="btn-vcr-prev" title="Bài trước">⏮</button>
-              <button type="button" class="hw-btn" id="btn-vcr-play" title="Phát / Tạm dừng">▷/⏸</button>
+              <button type="button" class="hw-btn" id="btn-vcr-play" title="Bật nghe nhạc / Tạm dừng">
+                ▶ Nghe nhạc
+              </button>
               <button type="button" class="hw-btn" id="btn-vcr-next" title="Bài tiếp theo">⏭</button>
               <button type="button" class="hw-btn" id="btn-vcr-autoplay" title="Tự động phát từ trên xuống dưới">
                 ↻ Tự động: BẬT
               </button>
-              <button type="button" class="hw-btn hw-btn-warn" id="btn-vcr-eject" title="Nhả cuộn băng VHS">
-                ⏏ Nhả băng
+              <button type="button" class="hw-btn hw-btn-warn" id="btn-vcr-eject" title="Đổi đĩa / Nhả băng">
+                ⏏ Đổi đĩa
               </button>
-              <button type="button" class="hw-btn hw-btn-accent" id="btn-game-jump" hidden>
-                🐧 NHẢY (Space)
-              </button>
-              <div class="nightfax-inline" id="nightfax-inline" hidden>
-                <button type="button" class="hw-btn" id="btn-ttx-prev">P-</button>
-                <span class="mono-readout" id="ttx-readout">P100</span>
-                <button type="button" class="hw-btn" id="btn-ttx-next">P+</button>
-              </div>
             </div>
 
-            <div class="strip-group vhs-shelf-inline" id="vhs-shelf-inline" aria-label="Băng VHS Album">
-              <span class="strip-label">CUỘN BĂNG ALBUM</span>
-              <span class="mono-dim">Đang tải danh sách album...</span>
+            <div class="strip-group vhs-shelf-inline" id="vhs-shelf-inline" aria-label="Đĩa nhạc">
+              <span class="strip-label">ĐĨA NHẠC</span>
+              <span class="mono-dim">Đang tải danh sách đĩa nhạc...</span>
             </div>
           </div>
         </div>
@@ -177,12 +186,12 @@
           <div class="album-grid" id="lofi-album-grid"></div>
         </div>
 
-        <!-- Synchronized VCR Album Deck & Tracklist Drawer (appears when an album tape is slotted) -->
+        <!-- Synchronized Tracklist Drawer -->
         <div class="vcr-nowplaying-drawer" id="vcr-nowplaying-drawer" hidden>
           <div class="vcr-drawer-header">
             <img id="drawer-album-cover" class="drawer-cover" alt="" />
             <div class="drawer-meta">
-              <div class="drawer-eyebrow" id="drawer-album-code">VHS-01 · ĐANG PHÁT</div>
+              <div class="drawer-eyebrow" id="drawer-album-code">ĐĨA NHẠC ĐANG MỞ</div>
               <h2 class="drawer-album-title" id="drawer-album-title">Album</h2>
               <div class="drawer-now-track" id="drawer-now-track">Chưa chọn bài</div>
             </div>
@@ -191,7 +200,7 @@
               <button type="button" class="hw-btn is-active" id="drawer-btn-play">▶ Phát</button>
               <button type="button" class="hw-btn" id="drawer-btn-next">Bài tiếp ⏭</button>
               <button type="button" class="hw-btn" id="drawer-btn-auto">↻ Tự động: BẬT</button>
-              <button type="button" class="hw-btn hw-btn-warn" id="drawer-btn-eject">⏏ Nhả băng</button>
+              <button type="button" class="hw-btn hw-btn-warn" id="drawer-btn-eject">⏏ Đổi đĩa</button>
             </div>
           </div>
 

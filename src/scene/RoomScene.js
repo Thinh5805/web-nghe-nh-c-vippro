@@ -704,13 +704,13 @@ export class RoomScene {
     vfdMesh.position.set(0.18, 0.084, 0.232);
     group.add(vfdMesh);
 
-    // VCR Front Transport Buttons mapped to AlbumPlayer!
+    // VCR Front Transport Buttons: Power, Up, Down, Play/Pause, Eject
     const vcrBtns = [
-      { id: 'eject', label: 'Nhả cuộn băng Album (⏏)', x: -0.24, color: '#c95b4b' },
-      { id: 'prev', label: 'Bài trước (⏮)', x: -0.16, color: '#3b4250' },
-      { id: 'play', label: 'Phát / Tạm dừng Album (▷/⏸)', x: -0.08, color: '#166534' },
-      { id: 'next', label: 'Bài tiếp theo (⏭)', x: 0.0, color: '#3b4250' },
-      { id: 'ch', label: 'Chuyển kênh TV (CH 1–4)', x: 0.10, color: '#4a5568' }
+      { id: 'power', label: '⏻ Bật / Tắt TV', x: -0.24, color: '#991b1b' },
+      { id: 'up', label: '▲ Mũi tên Lên chọn bài', x: -0.15, color: '#3b4250' },
+      { id: 'play', label: '▷/⏸ Bật nghe nhạc / Tạm dừng', x: -0.06, color: '#166534' },
+      { id: 'down', label: '▼ Mũi tên Xuống chọn bài', x: 0.03, color: '#3b4250' },
+      { id: 'eject', label: '⏏ Đổi đĩa nhạc khác', x: 0.12, color: '#4a5568' }
     ];
     vcrBtns.forEach((b) => {
       const btn = new THREE.Mesh(
@@ -752,15 +752,8 @@ export class RoomScene {
     this._registerInteractable(this.crtScreenMesh, {
       type: 'crt-screen',
       label: () => {
-        if (!this.crt.powered) return 'Bật màn hình TV CRT';
-        if (this.crt.channel === 1) {
-          return this.albumPlayer?.currentAlbum
-            ? 'Nhấp chọn bài hát trên TV (Cuộn chuột để xem thêm bài)'
-            : 'Nhấp chọn Album để phát nhạc';
-        }
-        if (this.crt.channel === 3) return 'Nhấp trang Teletext Nightfax';
-        if (this.crt.channel === 4) return 'Nhảy! (Penguin Trek Mini-Game)';
-        return 'Chuyển kênh TV tiếp theo';
+        if (!this.crt.powered) return '⏻ Nhấp để Bật TV nghe nhạc';
+        return 'TV Nghe Nhạc (Nhấp chọn bài, tìm kiếm hoặc dùng phím ▲ / ▼)';
       }
     });
 
@@ -773,8 +766,8 @@ export class RoomScene {
     group.add(this.channelKnob);
 
     this._registerInteractable(this.channelKnob, {
-      type: 'tv-channel-knob',
-      label: () => `Xoay núm chuyển kênh (Đang ở CH 0${this.crt.channel})`
+      type: 'tv-select-knob',
+      label: () => 'Núm xoay chọn bài hát tiếp theo (▼)'
     });
 
     const powerBtn = new THREE.Mesh(
@@ -1253,22 +1246,23 @@ export class RoomScene {
         }
       } else if (meta.type === 'vhs-album') {
         this.notifyTapeInserted();
-        this.crt.setChannel(1);
         this.setStation('tv');
         this.albumPlayer?.selectAlbum(meta.albumId, { autoStart: true, startTrackIndex: 0 });
       } else if (meta.type === 'vcr-btn') {
-        if (meta.action === 'eject') this.albumPlayer?.ejectAlbum();
-        else if (meta.action === 'play') this.albumPlayer?.togglePlay();
-        else if (meta.action === 'prev') this.albumPlayer?.prevTrack();
-        else if (meta.action === 'next') this.albumPlayer?.nextTrack();
-        else if (meta.action === 'ch') this.crt.nextChannel();
-      } else if (meta.type === 'tv-channel-knob') {
-        this.channelKnob.rotation.z -= Math.PI / 2;
-        this.crt.nextChannel();
+        if (meta.action === 'power') this.crt.togglePower();
+        else if (meta.action === 'up') this.crt.moveCursor(-1);
+        else if (meta.action === 'down') this.crt.moveCursor(1);
+        else if (meta.action === 'play') {
+          if (!this.crt.powered) this.crt.togglePower();
+          this.albumPlayer?.togglePlay();
+        } else if (meta.action === 'eject') this.albumPlayer?.ejectAlbum();
+      } else if (meta.type === 'tv-select-knob') {
+        this.channelKnob.rotation.z -= Math.PI / 6;
+        this.crt.moveCursor(1);
       } else if (meta.type === 'tv-power') {
         this.crt.togglePower();
       } else if (meta.type === 'crt-screen') {
-        if (this.stationKey !== 'tv' && this.crt.channel !== 4) {
+        if (this.stationKey !== 'tv') {
           this.setStation('tv');
         }
         if (hit.uv) {
@@ -1340,10 +1334,10 @@ export class RoomScene {
       vctx.fillStyle = '#7bdcb5';
       vctx.fillText(`${curAlbum.title.toUpperCase()} · #${curTrack?.number || '01'}`, 12, 51);
     } else {
-      vctx.fillText('NO ALBUM', 12, 28);
+      vctx.fillText(this.crt.powered ? 'READY' : 'TV OFF', 12, 28);
       vctx.font = '15px "JetBrains Mono", monospace';
       vctx.fillStyle = '#7bdcb5';
-      vctx.fillText(`CH0${this.crt.channel} · STANDBY`, 12, 51);
+      vctx.fillText('MUSIC PLAYER', 12, 51);
     }
     this.vfdTexture.needsUpdate = true;
 

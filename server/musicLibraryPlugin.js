@@ -24,6 +24,13 @@ const VHS_PALETTES = [
     glowRgb: [0.95, 0.36, 0.52]
   },
   {
+    shellColor: '#1a2620',
+    labelBg: '#e6f4ec',
+    labelStripe: '#059669',
+    glowColor: '#34d399',
+    glowRgb: [0.22, 0.84, 0.58]
+  },
+  {
     shellColor: '#19252b',
     labelBg: '#e4f2f7',
     labelStripe: '#0284c7',
@@ -38,13 +45,6 @@ const VHS_PALETTES = [
     glowRgb: [0.98, 0.72, 0.24]
   },
   {
-    shellColor: '#1a2620',
-    labelBg: '#e6f4ec',
-    labelStripe: '#059669',
-    glowColor: '#34d399',
-    glowRgb: [0.22, 0.84, 0.58]
-  },
-  {
     shellColor: '#221e2e',
     labelBg: '#ece8f8',
     labelStripe: '#7c3aed',
@@ -52,6 +52,16 @@ const VHS_PALETTES = [
     glowRgb: [0.65, 0.54, 0.98]
   }
 ];
+
+function slugifyVi(str) {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
 
 function findBox(buf, targetType, start = 0, end = buf.length) {
   let pos = start;
@@ -225,7 +235,7 @@ function parseFilenameFallback(fileName) {
 }
 
 export function musicLibraryPlugin(musicRootDir, photosRootDir) {
-  const coverCache = new Map();
+  const coverCache = new Map(); // albumId -> { mime, buffer }
   const alacFileSet = new Set();
   const inFlightTranscodes = new Map();
   const cacheRootDir = path.resolve(musicRootDir, '..', '.audio-cache');
@@ -294,12 +304,8 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
 
         if (audioFiles.length === 0) return;
 
-        const albumId =
-          folderName
-            .normalize('NFC')
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/gi, '-')
-            .replace(/^-|-$/g, '') || `album-${albumIdx + 1}`;
+        const cleanFolderTitle = folderName.normalize('NFC');
+        const albumId = slugifyVi(cleanFolderTitle) || `album-${albumIdx + 1}`;
 
         let manifest = null;
         const manifestPath = path.join(folderPath, 'album.json');
@@ -330,13 +336,13 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           } catch {}
         }
 
-        let detectedAlbumTitle = manifest?.title || null;
-        let detectedAlbumArtist = manifest?.artist || null;
+        const seenAlbumTags = new Set();
+        const seenMainArtists = new Set();
 
         const tracks = audioFiles.map((fileName, tIdx) => {
           const fullPath = path.resolve(folderPath, fileName);
           const ext = path.extname(fileName).toLowerCase();
-          const needCover = !coverCache.has(albumId) && tIdx < 2;
+          const needCover = !coverCache.has(albumId) && tIdx < 3;
           const meta = ext === '.m4a' ? readM4aMetadata(fullPath, needCover) : {};
           const mTrack = manifestTrackMap.get(fileName.normalize('NFC'));
 
@@ -346,18 +352,17 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           if (meta.cover && !coverCache.has(albumId)) {
             coverCache.set(albumId, meta.cover);
           }
-          if (!detectedAlbumTitle && meta.album) detectedAlbumTitle = meta.album;
+          if (meta.album) seenAlbumTags.add(meta.album.toLowerCase());
           if (meta.albumArtist) {
-            detectedAlbumArtist = meta.albumArtist;
-          } else if (!detectedAlbumArtist && meta.artist) {
-            detectedAlbumArtist = meta.artist;
+            seenMainArtists.add(meta.albumArtist);
+          } else if (meta.artist) {
+            seenMainArtists.add(meta.artist.split(',')[0].trim());
           }
 
           const fallback = parseFilenameFallback(fileName);
           const number = fallback.trackNo || tIdx + 1;
           const title = meta.title || mTrack?.title || fallback.cleanTitle;
-          const artist =
-            meta.artist || meta.albumArtist || mTrack?.artist || detectedAlbumArtist || '';
+          const artist = meta.artist || meta.albumArtist || mTrack?.artist || '';
           const mediaUrl = `./media/${encodeURIComponent(folderName)}/${encodeURIComponent(fileName)}`;
 
           return {
@@ -373,15 +378,22 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           };
         });
 
+        // Always respect the user's folder name (e.g. "Hôm nay nghe gì", "HVL", "L2K") as the disc title!
+        const albumTitle = manifest?.title || cleanFolderTitle;
+        const isCompilation = !manifest?.artist && (seenAlbumTags.size > 1 || seenMainArtists.size > 2);
+        const albumArtist =
+          manifest?.artist ||
+          (isCompilation
+            ? 'Nhiều nghệ sĩ'
+            : Array.from(seenMainArtists)[0] || 'Nhiều nghệ sĩ');
+
         const palette = VHS_PALETTES[albums.length % VHS_PALETTES.length];
-        const albumTitle = detectedAlbumTitle || folderName.normalize('NFC');
-        const albumArtist = detectedAlbumArtist || 'Various Artists';
         const coverExt = coverCache.get(albumId)?.mime === 'image/png' ? '.png' : '.jpg';
 
         albums.push({
           id: albumId,
-          code: `VHS-${String(albums.length + 1).padStart(2, '0')}`,
-          folderName: folderName.normalize('NFC'),
+          code: `DISC-${String(albums.length + 1).padStart(2, '0')}`,
+          folderName: cleanFolderTitle,
           title: albumTitle,
           artist: albumArtist,
           spineTitle: `${albumTitle.toUpperCase()} · ${albumArtist.toUpperCase()}`.slice(0, 26),
@@ -435,7 +447,6 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
   }
 
   function attachMiddlewares(middlewares) {
-    // Support both /api/photos and /api/photos.json
     middlewares.use('/api/photos', (req, res) => {
       const photos = scanPhotosFolder().map(({ srcPath, ...pub }) => pub);
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -471,7 +482,6 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       }
     });
 
-    // Support both /api/albums and /api/albums.json
     middlewares.use('/api/albums', (req, res) => {
       const albums = stripInternalFields(scanMusicLibrary());
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -586,7 +596,6 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
     configurePreviewServer(server) {
       attachMiddlewares(server.middlewares);
     },
-    // Emit static API JSON, covers, photos, and ASCII-safe media tracks into dist/ for GitHub Pages!
     async closeBundle() {
       const exportStaticMedia =
         process.env.STATIC_EXPORT === '1' || process.env.GITHUB_ACTIONS === 'true';
@@ -600,11 +609,8 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       fs.mkdirSync(coverDir, { recursive: true });
       fs.mkdirSync(outPhotosDir, { recursive: true });
       fs.mkdirSync(outMediaDir, { recursive: true });
-
-      // Prevent Jekyll from ignoring anything on GitHub Pages
       fs.writeFileSync(path.join(resolvedOutDir, '.nojekyll'), '');
 
-      // 1. Export wall frame photos with clean ASCII filenames
       const rawPhotos = scanPhotosFolder();
       const staticPhotos = rawPhotos.map((p, idx) => {
         const ext = path.extname(p.fileName).toLowerCase() || '.jpg';
@@ -620,7 +626,6 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
         JSON.stringify({ photos: staticPhotos }, null, 2)
       );
 
-      // 2. Export albums, cover art, and browser-compatible audio tracks with clean ASCII filenames
       const rawAlbums = scanMusicLibrary();
       const staticAlbums = [];
 
