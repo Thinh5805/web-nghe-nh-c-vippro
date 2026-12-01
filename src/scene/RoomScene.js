@@ -91,10 +91,10 @@ export const CAMERA_STATIONS = {
     fov: 34
   },
   pc: {
-    label: 'BASIC 1.10 PC',
-    pos: new THREE.Vector3(1.12, 1.28, 1.26),
-    target: new THREE.Vector3(1.18, 1.10, -0.14),
-    fov: 36
+    label: 'Thông tin',
+    pos: new THREE.Vector3(1.12, 1.24, 1.02),
+    target: new THREE.Vector3(1.18, 1.13, -0.14),
+    fov: 34
   },
   window: {
     label: 'Rainy Window',
@@ -1083,6 +1083,14 @@ export class RoomScene {
     pcScreen.position.set(0, 0.325, 0.182);
     pcGroup.add(pcScreen);
 
+    this._registerInteractable(pcScreen, {
+      type: 'credits-pc',
+      label: () =>
+        this.stationKey === 'pc'
+          ? 'Mở Instagram: thinhh.25 ↗'
+          : 'Xem màn hình thông tin: buithinh · Instagram thinhh.25'
+    });
+
     const kbBase = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.032, 0.18), darkBeige);
     kbBase.position.set(0, 0.018, 0.36);
     kbBase.rotation.x = 0.09;
@@ -1270,8 +1278,12 @@ export class RoomScene {
           else if (meta.action === 'prev') this.sound.prevTrack();
           else if (meta.action === 'rain') this.sound.toggleRain();
         }
-      } else if (meta.type === 'basic-pc') {
-        this.setStation('pc');
+      } else if (meta.type === 'basic-pc' || meta.type === 'credits-pc') {
+        if (this.stationKey !== 'pc') {
+          this.setStation('pc');
+        } else {
+          window.open('https://www.instagram.com/thinhh.25/', '_blank', 'noopener,noreferrer');
+        }
       }
     };
 
