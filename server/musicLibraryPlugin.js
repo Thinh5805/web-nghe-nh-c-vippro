@@ -78,7 +78,6 @@ function findBox(buf, targetType, start = 0, end = buf.length) {
   return null;
 }
 
-// Fast MP4 moov reader: detects ALAC vs AAC codec & extracts metadata without reading mdat
 export function readM4aMetadata(filePath, extractCover = false) {
   let fd = null;
   try {
@@ -116,7 +115,6 @@ export function readM4aMetadata(filePath, extractCover = false) {
     fd = null;
     if (!moovBuf) return {};
 
-    // Check if audio stream uses Apple Lossless ('alac') instead of AAC ('mp4a')
     const hasAlac = moovBuf.includes(Buffer.from('alac', 'latin1'));
     const hasMp4a = moovBuf.includes(Buffer.from('mp4a', 'latin1'));
     const result = {
@@ -171,7 +169,6 @@ export function readM4aMetadata(filePath, extractCover = false) {
   }
 }
 
-// Transcodes an ALAC .m4a file into a browser-native 256kbps AAC .m4a file in cacheDir
 export function transcodeAlacToAac(srcPath, destPath) {
   return new Promise((resolve, reject) => {
     fs.mkdirSync(path.dirname(destPath), { recursive: true });
@@ -229,12 +226,13 @@ function parseFilenameFallback(fileName) {
 
 export function musicLibraryPlugin(musicRootDir, photosRootDir) {
   const coverCache = new Map();
-  const alacFileSet = new Set(); // absolute resolved file paths known to be ALAC
-  const inFlightTranscodes = new Map(); // cachePath -> Promise
+  const alacFileSet = new Set();
+  const inFlightTranscodes = new Map();
   const cacheRootDir = path.resolve(musicRootDir, '..', '.audio-cache');
 
   let cachedCatalog = null;
   let lastScanAt = 0;
+  let resolvedOutDir = 'dist';
 
   function scanPhotosFolder() {
     if (!photosRootDir || !fs.existsSync(photosRootDir)) return [];
@@ -245,7 +243,8 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
         .map((fileName) => ({
           fileName: fileName.normalize('NFC'),
-          url: `/photos/${encodeURIComponent(fileName)}`
+          srcPath: path.join(photosRootDir, fileName),
+          url: `./photos/${encodeURIComponent(fileName)}`
         }));
     } catch {
       return [];
@@ -265,7 +264,6 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       ? fs.readdirSync(cacheRootDir, { withFileTypes: true })
       : [];
 
-    // Combine album folders from nhạc/ and fallback folders in .audio-cache/ (deduplicated by folder name)
     const folderSources = new Map();
     entries
       .filter((ent) => ent.isDirectory() || ent.isSymbolicLink())
@@ -303,13 +301,19 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
             .replace(/[^a-z0-9]+/gi, '-')
             .replace(/^-|-$/g, '') || `album-${albumIdx + 1}`;
 
-        // Optional pre-saved album.json metadata manifest (for cached AAC albums on GitHub)
         let manifest = null;
         const manifestPath = path.join(folderPath, 'album.json');
         if (fs.existsSync(manifestPath)) {
           try {
             manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
           } catch {}
+        } else {
+          const cacheManifest = path.join(cacheRootDir, folderName, 'album.json');
+          if (fs.existsSync(cacheManifest)) {
+            try {
+              manifest = JSON.parse(fs.readFileSync(cacheManifest, 'utf8'));
+            } catch {}
+          }
         }
         const manifestTrackMap = new Map(
           (manifest?.tracks || []).map((t) => [t.fileName.normalize('NFC'), t])
@@ -354,7 +358,7 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           const title = meta.title || mTrack?.title || fallback.cleanTitle;
           const artist =
             meta.artist || meta.albumArtist || mTrack?.artist || detectedAlbumArtist || '';
-          const mediaUrl = `/media/${encodeURIComponent(folderName)}/${encodeURIComponent(fileName)}`;
+          const mediaUrl = `./media/${encodeURIComponent(folderName)}/${encodeURIComponent(fileName)}`;
 
           return {
             index: tIdx,
@@ -362,6 +366,9 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
             title,
             artist,
             fileName: fileName.normalize('NFC'),
+            rawFolder: folderName,
+            rawFileName: fileName,
+            fullPath,
             url: mediaUrl
           };
         });
@@ -369,6 +376,7 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
         const palette = VHS_PALETTES[albums.length % VHS_PALETTES.length];
         const albumTitle = detectedAlbumTitle || folderName.normalize('NFC');
         const albumArtist = detectedAlbumArtist || 'Various Artists';
+        const coverExt = coverCache.get(albumId)?.mime === 'image/png' ? '.png' : '.jpg';
 
         albums.push({
           id: albumId,
@@ -379,7 +387,7 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           spineTitle: `${albumTitle.toUpperCase()} · ${albumArtist.toUpperCase()}`.slice(0, 26),
           trackCount: tracks.length,
           hasCover: coverCache.has(albumId),
-          coverUrl: coverCache.has(albumId) ? `/api/cover/${encodeURIComponent(albumId)}` : null,
+          coverUrl: coverCache.has(albumId) ? `./api/cover/${encodeURIComponent(albumId)}${coverExt}` : null,
           ...palette,
           tracks
         });
@@ -419,9 +427,17 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
     return await inFlightTranscodes.get(cachedFile);
   }
 
+  function stripInternalFields(albums) {
+    return albums.map((alb) => ({
+      ...alb,
+      tracks: alb.tracks.map(({ rawFolder, rawFileName, fullPath, ...pub }) => pub)
+    }));
+  }
+
   function attachMiddlewares(middlewares) {
+    // Support both /api/photos and /api/photos.json
     middlewares.use('/api/photos', (req, res) => {
-      const photos = scanPhotosFolder();
+      const photos = scanPhotosFolder().map(({ srcPath, ...pub }) => pub);
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache');
       res.end(JSON.stringify({ photos }));
@@ -455,8 +471,9 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       }
     });
 
+    // Support both /api/albums and /api/albums.json
     middlewares.use('/api/albums', (req, res) => {
-      const albums = scanMusicLibrary();
+      const albums = stripInternalFields(scanMusicLibrary());
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache');
       res.end(JSON.stringify({ albums }));
@@ -464,7 +481,8 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
 
     middlewares.use('/api/cover/', (req, res) => {
       scanMusicLibrary();
-      const slug = decodeURIComponent((req.url || '').split('?')[0].replace(/^\/+/, ''));
+      const rawSlug = decodeURIComponent((req.url || '').split('?')[0].replace(/^\/+/, ''));
+      const slug = rawSlug.replace(/\.(jpg|jpeg|png|webp)$/i, '');
       const entry = coverCache.get(slug);
       if (!entry) {
         res.statusCode = 404;
@@ -476,7 +494,6 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       res.end(entry.buffer);
     });
 
-    // HTTP 206 Byte-Range Audio Streaming with Automatic ALAC-to-AAC Transcoding & Cache Fallback!
     middlewares.use('/media/', async (req, res) => {
       try {
         const cleanUrl = (req.url || '').split('?')[0].replace(/^\/+/, '');
@@ -487,7 +504,11 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
         const cacheRootResolved = path.resolve(cacheRootDir);
 
         let playablePath = null;
-        if (resolvedSrc.startsWith(rootResolved) && fs.existsSync(resolvedSrc) && fs.statSync(resolvedSrc).isFile()) {
+        if (
+          resolvedSrc.startsWith(rootResolved) &&
+          fs.existsSync(resolvedSrc) &&
+          fs.statSync(resolvedSrc).isFile()
+        ) {
           playablePath = await resolvePlayableAudioPath(resolvedSrc, parts);
         } else if (
           resolvedCache.startsWith(cacheRootResolved) &&
@@ -556,11 +577,102 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
 
   return {
     name: 'felix-music-library-plugin',
+    configResolved(config) {
+      resolvedOutDir = path.resolve(config.root, config.build.outDir);
+    },
     configureServer(server) {
       attachMiddlewares(server.middlewares);
     },
     configurePreviewServer(server) {
       attachMiddlewares(server.middlewares);
+    },
+    // Emit static API JSON, covers, photos, and ASCII-safe media tracks into dist/ for GitHub Pages!
+    async closeBundle() {
+      const exportStaticMedia =
+        process.env.STATIC_EXPORT === '1' || process.env.GITHUB_ACTIONS === 'true';
+      if (!exportStaticMedia) return;
+
+      const apiDir = path.join(resolvedOutDir, 'api');
+      const coverDir = path.join(apiDir, 'cover');
+      const outPhotosDir = path.join(resolvedOutDir, 'photos');
+      const outMediaDir = path.join(resolvedOutDir, 'media');
+
+      fs.mkdirSync(coverDir, { recursive: true });
+      fs.mkdirSync(outPhotosDir, { recursive: true });
+      fs.mkdirSync(outMediaDir, { recursive: true });
+
+      // Prevent Jekyll from ignoring anything on GitHub Pages
+      fs.writeFileSync(path.join(resolvedOutDir, '.nojekyll'), '');
+
+      // 1. Export wall frame photos with clean ASCII filenames
+      const rawPhotos = scanPhotosFolder();
+      const staticPhotos = rawPhotos.map((p, idx) => {
+        const ext = path.extname(p.fileName).toLowerCase() || '.jpg';
+        const safeName = `photo-${String(idx + 1).padStart(2, '0')}${ext}`;
+        fs.copyFileSync(p.srcPath, path.join(outPhotosDir, safeName));
+        return {
+          fileName: p.fileName,
+          url: `./photos/${safeName}`
+        };
+      });
+      fs.writeFileSync(
+        path.join(apiDir, 'photos.json'),
+        JSON.stringify({ photos: staticPhotos }, null, 2)
+      );
+
+      // 2. Export albums, cover art, and browser-compatible audio tracks with clean ASCII filenames
+      const rawAlbums = scanMusicLibrary();
+      const staticAlbums = [];
+
+      for (const alb of rawAlbums) {
+        let staticCoverUrl = null;
+        const cov = coverCache.get(alb.id);
+        if (cov) {
+          const cExt = cov.mime === 'image/png' ? '.png' : '.jpg';
+          const cName = `${alb.id}${cExt}`;
+          fs.writeFileSync(path.join(coverDir, cName), cov.buffer);
+          staticCoverUrl = `./api/cover/${cName}`;
+        }
+
+        const albumOutDir = path.join(outMediaDir, alb.id);
+        fs.mkdirSync(albumOutDir, { recursive: true });
+
+        const staticTracks = [];
+        for (let i = 0; i < alb.tracks.length; i++) {
+          const t = alb.tracks[i];
+          const playable = await resolvePlayableAudioPath(t.fullPath, [
+            t.rawFolder,
+            t.rawFileName
+          ]);
+          const ext = path.extname(playable).toLowerCase() || '.m4a';
+          const safeTrackFile = `track-${String(i + 1).padStart(2, '0')}${ext}`;
+          fs.copyFileSync(playable, path.join(albumOutDir, safeTrackFile));
+
+          staticTracks.push({
+            index: t.index,
+            number: t.number,
+            title: t.title,
+            artist: t.artist,
+            fileName: t.fileName,
+            url: `./media/${alb.id}/${safeTrackFile}`
+          });
+        }
+
+        const { tracks, ...rest } = alb;
+        staticAlbums.push({
+          ...rest,
+          coverUrl: staticCoverUrl,
+          tracks: staticTracks
+        });
+      }
+
+      fs.writeFileSync(
+        path.join(apiDir, 'albums.json'),
+        JSON.stringify({ albums: staticAlbums }, null, 2)
+      );
+      console.log(
+        `[static-export] Exported ${staticAlbums.length} albums and ${staticPhotos.length} photos to ${resolvedOutDir}`
+      );
     }
   };
 }

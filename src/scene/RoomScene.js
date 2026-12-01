@@ -323,7 +323,7 @@ export class RoomScene {
 
   async loadWallPhotos() {
     try {
-      const res = await fetch('/api/photos');
+      const res = await fetch('./api/photos.json');
       const data = await res.json();
       this.wallPhotos = data.photos || [];
       if (this.wallPhotos.length > 0) {

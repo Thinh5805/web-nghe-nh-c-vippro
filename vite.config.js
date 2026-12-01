@@ -8,6 +8,8 @@ const musicRootDir = path.join(__dirname, 'nhạc');
 const photosRootDir = path.join(__dirname, 'ảnh');
 
 export default defineConfig({
+  // Relative base './' ensures assets & media work on both root '/' and GitHub Pages '/web-nghe-nh-c-vippro/'
+  base: './',
   plugins: [musicLibraryPlugin(musicRootDir, photosRootDir)],
   build: {
     rollupOptions: {

@@ -51,7 +51,7 @@ export class AlbumPlayer {
 
   async loadCatalog() {
     try {
-      const res = await fetch('/api/albums');
+      const res = await fetch('./api/albums.json');
       const data = await res.json();
       this.albums = (data.albums || []).map((alb) => {
         const albumObj = { ...alb, coverImg: null };
