@@ -173,10 +173,26 @@ function parseFilenameFallback(fileName) {
   return { trackNo, cleanTitle: rest };
 }
 
-export function musicLibraryPlugin(musicRootDir) {
+export function musicLibraryPlugin(musicRootDir, photosRootDir) {
   const coverCache = new Map(); // albumId -> { mime, buffer }
   let cachedCatalog = null;
   let lastScanAt = 0;
+
+  function scanPhotosFolder() {
+    if (!photosRootDir || !fs.existsSync(photosRootDir)) return [];
+    try {
+      return fs
+        .readdirSync(photosRootDir)
+        .filter((f) => IMAGE_EXTS.has(path.extname(f).toLowerCase()))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+        .map((fileName) => ({
+          fileName: fileName.normalize('NFC'),
+          url: `/photos/${encodeURIComponent(fileName)}`
+        }));
+    } catch {
+      return [];
+    }
+  }
 
   function scanMusicLibrary() {
     const now = Date.now();
@@ -291,6 +307,43 @@ export function musicLibraryPlugin(musicRootDir) {
   }
 
   function attachMiddlewares(middlewares) {
+    // 0. Dynamic Wall Frame Photos endpoint: GET /api/photos & GET /photos/:file
+    middlewares.use('/api/photos', (req, res) => {
+      const photos = scanPhotosFolder();
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.end(JSON.stringify({ photos }));
+    });
+
+    middlewares.use('/photos/', (req, res) => {
+      try {
+        if (!photosRootDir) {
+          res.statusCode = 404;
+          res.end('Not found');
+          return;
+        }
+        const cleanUrl = (req.url || '').split('?')[0].replace(/^\/+/, '');
+        const parts = cleanUrl.split('/').map((seg) => decodeURIComponent(seg));
+        const resolved = path.resolve(photosRootDir, ...parts);
+        const rootResolved = path.resolve(photosRootDir);
+
+        if (!resolved.startsWith(rootResolved) || !fs.existsSync(resolved)) {
+          res.statusCode = 404;
+          res.end('Photo not found');
+          return;
+        }
+        const ext = path.extname(resolved).toLowerCase();
+        const mime =
+          ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+        res.setHeader('Content-Type', mime);
+        res.setHeader('Cache-Control', 'no-cache');
+        fs.createReadStream(resolved).pipe(res);
+      } catch {
+        res.statusCode = 500;
+        res.end('Photo read error');
+      }
+    });
+
     // 1. Dynamic JSON catalog endpoint: GET /api/albums
     middlewares.use('/api/albums', (req, res) => {
       const albums = scanMusicLibrary();

@@ -101,6 +101,12 @@ export const CAMERA_STATIONS = {
     pos: new THREE.Vector3(-0.08, 1.48, 1.45),
     target: new THREE.Vector3(-0.12, 1.56, -1.35),
     fov: 40
+  },
+  frame: {
+    label: 'Wall Frame',
+    pos: new THREE.Vector3(-1.56, 1.74, 0.42),
+    target: new THREE.Vector3(-1.62, 1.74, -0.85),
+    fov: 36
   }
 };
 
@@ -251,42 +257,121 @@ export class RoomScene {
     floor.receiveShadow = true;
     this.scene.add(floor);
 
-    const frame = new THREE.Mesh(
-      new THREE.BoxGeometry(0.56, 0.72, 0.03),
-      new THREE.MeshStandardMaterial({ color: '#241a14', roughness: 0.6 })
-    );
-    frame.position.set(-1.68, 1.78, backZ + 0.07);
-    this.scene.add(frame);
+    // Wall-mounted Photo Frame linked dynamically to ảnh/ folder
+    this.wallPhotos = [];
+    this.wallPhotoIndex = 0;
 
-    const posterCanvas = document.createElement('canvas');
-    posterCanvas.width = 256;
-    posterCanvas.height = 340;
-    const pctx = posterCanvas.getContext('2d');
-    pctx.fillStyle = '#e8dfd1';
-    pctx.fillRect(0, 0, 256, 340);
-    pctx.fillStyle = '#16202e';
-    pctx.fillRect(22, 24, 212, 210);
-    pctx.fillStyle = '#6da4d8';
-    pctx.beginPath();
-    pctx.moveTo(22, 200);
-    pctx.lineTo(95, 96);
-    pctx.lineTo(155, 165);
-    pctx.lineTo(205, 84);
-    pctx.lineTo(234, 200);
-    pctx.fill();
-    pctx.fillStyle = '#111';
-    pctx.font = 'bold 15px Georgia, serif';
-    pctx.fillText('BERLIN · KREUZBERG', 24, 266);
-    pctx.font = '12px monospace';
-    pctx.fillStyle = '#444';
-    pctx.fillText('VHS AUDIO ARCHIVE', 24, 290);
+    this.wallFrameGroup = new THREE.Group();
+    this.wallFrameGroup.position.set(-1.62, 1.74, backZ + 0.072);
+    this.scene.add(this.wallFrameGroup);
 
-    const posterArt = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.48, 0.64),
-      new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(posterCanvas), roughness: 0.75 })
+    // Outer dark walnut wooden frame
+    this.wallOuterFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.62, 0.78, 0.036),
+      new THREE.MeshStandardMaterial({ color: '#241811', roughness: 0.52, metalness: 0.08 })
     );
-    posterArt.position.set(-1.68, 1.78, backZ + 0.088);
-    this.scene.add(posterArt);
+    this.wallOuterFrame.castShadow = true;
+    this.wallFrameGroup.add(this.wallOuterFrame);
+
+    // Warm cream museum passe-partout mat board
+    this.wallMatBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.55, 0.71),
+      new THREE.MeshStandardMaterial({ color: '#f3ede2', roughness: 0.85 })
+    );
+    this.wallMatBoard.position.z = 0.019;
+    this.wallFrameGroup.add(this.wallMatBoard);
+
+    // Inner photo mesh (textured dynamically from ảnh/)
+    this.wallPhotoMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      roughness: 0.42,
+      metalness: 0.02,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveIntensity: 0.24
+    });
+    this.wallPhotoMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.47, 0.63), this.wallPhotoMat);
+    this.wallPhotoMesh.position.z = 0.021;
+    this.wallFrameGroup.add(this.wallPhotoMesh);
+
+    // Small brass gallery picture sconce above frame + soft warm spotlight
+    const sconceBar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.012, 0.30, 12),
+      new THREE.MeshStandardMaterial({ color: '#c89d46', metalness: 0.82, roughness: 0.28 })
+    );
+    sconceBar.rotation.z = Math.PI / 2;
+    sconceBar.position.set(0, 0.45, 0.09);
+    this.wallFrameGroup.add(sconceBar);
+
+    const frameLight = new THREE.PointLight('#ffdfad', 0.85, 1.5, 1.6);
+    frameLight.position.set(-1.62, 2.12, backZ + 0.36);
+    this.scene.add(frameLight);
+
+    [this.wallOuterFrame, this.wallMatBoard, this.wallPhotoMesh].forEach((m) =>
+      this._registerInteractable(m, {
+        type: 'wall-frame',
+        label: () =>
+          this.stationKey === 'frame' && this.wallPhotos.length > 1
+            ? `Đổi ảnh tiếp theo (${this.wallPhotoIndex + 1}/${this.wallPhotos.length})`
+            : this.stationKey === 'frame'
+              ? 'Nhấp lần nữa để quay lại Toàn cảnh'
+              : 'Xem cận cảnh khung ảnh treo tường'
+      })
+    );
+
+    this.loadWallPhotos();
+  }
+
+  async loadWallPhotos() {
+    try {
+      const res = await fetch('/api/photos');
+      const data = await res.json();
+      this.wallPhotos = data.photos || [];
+      if (this.wallPhotos.length > 0) {
+        this.setWallPhoto(0);
+      }
+    } catch (err) {
+      console.warn('Could not load wall photos:', err);
+    }
+  }
+
+  setWallPhoto(index) {
+    if (!this.wallPhotos.length) return;
+    this.wallPhotoIndex = ((index % this.wallPhotos.length) + this.wallPhotos.length) % this.wallPhotos.length;
+    const item = this.wallPhotos[this.wallPhotoIndex];
+
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      const aspect = (img.naturalWidth || 3) / (img.naturalHeight || 4);
+      // Fit neatly within max bounding box while preserving exact photo proportions!
+      let photoW, photoH;
+      if (aspect >= 1) {
+        photoW = 0.62;
+        photoH = photoW / aspect;
+      } else {
+        photoH = 0.66;
+        photoW = photoH * aspect;
+      }
+
+      const tex = new THREE.Texture(img);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      tex.needsUpdate = true;
+
+      this.wallPhotoMat.map = tex;
+      this.wallPhotoMat.emissiveMap = tex;
+      this.wallPhotoMat.needsUpdate = true;
+
+      this.wallPhotoMesh.geometry.dispose();
+      this.wallPhotoMesh.geometry = new THREE.PlaneGeometry(photoW, photoH);
+
+      this.wallMatBoard.geometry.dispose();
+      this.wallMatBoard.geometry = new THREE.PlaneGeometry(photoW + 0.08, photoH + 0.08);
+
+      this.wallOuterFrame.geometry.dispose();
+      this.wallOuterFrame.geometry = new THREE.BoxGeometry(photoW + 0.14, photoH + 0.14, 0.036);
+    };
+    img.src = item.url;
   }
 
   _makeWallpaperTexture() {
@@ -1157,6 +1242,15 @@ export class RoomScene {
         this.toggleLamp();
       } else if (meta.type === 'window') {
         this.toggleWindow();
+      } else if (meta.type === 'wall-frame') {
+        if (this.stationKey !== 'frame') {
+          this.setStation('frame');
+        } else if (this.wallPhotos.length > 1) {
+          this.sound?.playUiClick();
+          this.setWallPhoto(this.wallPhotoIndex + 1);
+        } else {
+          this.setStation('overview');
+        }
       } else if (meta.type === 'vhs-album') {
         this.notifyTapeInserted();
         this.crt.setChannel(1);
