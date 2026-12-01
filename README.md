@@ -1,34 +1,35 @@
-# Web Nghe Nhạc VipPro — 3D VHS Album Room
+# Web Nghe Nhạc VipPro — 3D VHS Music Room
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Thinh5805/web-nghe-nh-c-vippro?quickstart=1)
 
-Dự án web nghe nhạc tương tác 3D lấy cảm hứng từ không gian phòng đêm mưa Berlin thập niên 90 (`felixrieseberg.com`), kết hợp **Three.js + GLSL Shaders + Web Audio API**, khung ảnh cá nhân treo tường và đầu phát băng **VHS Album** trực tiếp trên màn hình TV CRT.
+Không gian phòng nghe nhạc đêm mưa 3D tương tác (kết hợp **Three.js + GLSL Rain Shaders + Web Audio API**), được sáng tạo và phát triển bởi **buithinh** (`Instagram: @thinhh.25`).
 
 ---
 
-## Chạy trực tiếp ngay trên GitHub (2 cách)
+## Truy cập & Chạy trực tiếp trên GitHub
 
-### Cách 1: Mở trang web chạy trực tiếp qua GitHub Pages (Không cần cài đặt)
-- **Link trực tiếp:** **https://thinh5805.github.io/web-nghe-nh-c-vippro/**
-- *(Lưu ý lần đầu: Trên trang GitHub repo, vào mục **Settings** → **Pages** → tại mục **Build and deployment / Source**, chọn **GitHub Actions**. Workflow tự động xuất toàn bộ giao diện 3D, khung ảnh và 46 bài hát lên link trên).*
-
-### Cách 2: Sửa & chạy code trực tiếp trên trình duyệt bằng GitHub Codespaces
-- Bấm nút **`<> Code`** màu xanh trên GitHub → chọn tab **`Codespaces`** → bấm **`Create codespace on main`** (hoặc bấm nút **Open in GitHub Codespaces** ở đầu trang này).
-- Codespaces sẽ tự động chạy `npm install`, khởi động `npm run dev` và bật sẵn cửa sổ Preview trực tiếp ngay trong trình duyệt.
+- **Mở trực tiếp trên trình duyệt (Desktop & Mobile):**
+  👉 **https://thinh5805.github.io/web-nghe-nh-c-vippro/**
+- **Chạy môi trường code trực tiếp trên GitHub Codespaces:**
+  Bấm nút **`Open in GitHub Codespaces`** phía trên (hoặc **`<> Code` → `Codespaces` → `Create codespace on main`**).
 
 ---
 
-## Tính năng chính
+## Tính năng nổi bật
 
-- **Khay băng VHS 3D tự động nhận diện Album (`nhạc/` & `.audio-cache/`):**
-  - Có sẵn 2 cuộn băng VHS: **`HVL` — RPT MCK** (30 bài) và **`L2K` — Low G** (16 bài), tự động hiển thị ảnh bìa gốc và danh sách bài hát trên vỏ băng VHS 3D lẫn màn hình TV.
-  - Tự động giải mã định dạng **Apple Lossless (`ALAC`)** sang **`AAC 256kbps`** bằng FFmpeg để phát mượt trên mọi trình duyệt.
-- **Màn hình TV CRT 4 kênh tương tác trực tiếp:**
-  - **CH 1 (`Album VHS`):** Ấn vào cuộn băng bên cạnh TV để nạp băng vào đầu VCR, phát tự động liên tiếp từ trên xuống dưới hoặc nhấp chuột chọn bài bất kỳ / lăn chuột cuộn danh sách ngay trên mặt kính TV.
-  - **CH 2 (`Berlin Meteo`):** Radar thời tiết đêm mưa Berlin.
-  - **CH 3 (`Teletext 100 Nightfax`):** Báo điện tử Teletext cổ điển (`P100`–`P106`).
-  - **CH 4 (`Penguin Trek '94`):** Mini-game điều khiển chim cánh cụt vượt chướng ngại vật trên TV.
-- **Khung ảnh treo tường cá nhân (`ảnh/`):** Tự động nạp ảnh lên khung gỗ có đèn soi tranh ấm áp; nhấp vào khung ảnh để phóng cận cảnh.
+- **3 Đĩa nhạc tích hợp sẵn (62 bài hát kèm ảnh bìa gốc riêng từng bài):**
+  - **`DISC-01: Hôm nay nghe gì`** (16 bài — hiển thị chuẩn xác ảnh bìa gốc nhúng riêng của từng bài hát/nghệ sĩ)
+  - **`DISC-02: HVL` — RPT MCK** (30 bài)
+  - **`DISC-03: L2K` — Low G** (16 bài)
+- **Màn hình TV CRT Nghe Nhạc chuyên dụng:**
+  - Nút nguồn **Bật / Tắt TV (`⏻`)** và phát nhạc tự động liên tiếp từ trên xuống dưới.
+  - **Tìm kiếm bài hát trực tiếp trên TV (`🔍`):** Hỗ trợ gõ tiếng Việt có dấu hoặc không dấu để lọc bài hát/ca sĩ xuyên suốt cả 3 đĩa nhạc.
+  - **Mũi tên Lên / Xuống (`▲ / ▼`):** Hỗ trợ phím `↑ / ↓` + `Enter`, nút bấm trên TV hoặc vuốt ngón tay cuộn danh sách trên điện thoại.
+- **Không gian 3D & Âm thanh sống động:**
+  - Cửa sổ mưa rơi bằng GLSL shader (có thể hé mở cửa sổ để nghe rõ tiếng mưa), đèn bàn dây kéo đồng, dàn Hi-Fi nhảy đèn VU theo nhịp nhạc thực, khung ảnh treo tường cá nhân (`ảnh/`) và màn hình thông tin tác giả góc phải.
+  - Tối ưu đầy đủ cho **Mobile (iOS / Android)** với camera tự động căn khung dọc, thao tác vuốt cảm ứng và điều khiển nhạc ngoài màn hình khóa (`MediaSession`).
+
+---
 
 ## Chạy trên máy cá nhân (Local)
 
