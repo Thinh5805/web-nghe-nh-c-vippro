@@ -1,9 +1,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import ffmpegInstaller from '@ffmpeg-installer/ffmpeg';
-
-const FFMPEG_PATH = ffmpegInstaller.path;
 
 const AUDIO_EXTS = new Set(['.m4a', '.mp3', '.flac', '.wav', '.ogg', '.aac', '.webm']);
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
@@ -169,7 +166,10 @@ export function readM4aMetadata(filePath, extractCover = false) {
   }
 }
 
-export function transcodeAlacToAac(srcPath, destPath) {
+export async function transcodeAlacToAac(srcPath, destPath) {
+  const { default: ffmpegInstaller } = await import('@ffmpeg-installer/ffmpeg');
+  const ffmpegPath = ffmpegInstaller.path;
+
   return new Promise((resolve, reject) => {
     fs.mkdirSync(path.dirname(destPath), { recursive: true });
     const tmpPath = `${destPath}.${process.pid}.${Date.now()}.tmp.m4a`;
@@ -192,7 +192,7 @@ export function transcodeAlacToAac(srcPath, destPath) {
       tmpPath
     ];
 
-    const proc = spawn(FFMPEG_PATH, args, { windowsHide: true });
+    const proc = spawn(ffmpegPath, args, { windowsHide: true });
     let errLog = '';
     proc.stderr.on('data', (chunk) => {
       errLog += chunk.toString();
