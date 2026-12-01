@@ -1,11 +1,3 @@
-import {
-  BLOG_POSTS,
-  ONLINE_LINKS,
-  OPEN_SOURCE_PROJECTS,
-  SITE_META,
-  SOUNDTRACKS,
-  WORK_HISTORY
-} from './data/content.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { AlbumPlayer } from './audio/AlbumPlayer.js';
 import { CrtScreenRenderer } from './tv/CrtScreenRenderer.js';
@@ -26,18 +18,11 @@ const crt = new CrtScreenRenderer(sound, albumPlayer);
 const basic = new BasicTerminal(sound);
 
 let effectiveFidelity = 'hifi';
-let activeModalPost = null;
 let isDraggingSeek = false;
 
 // DOM references
-const heroIntroEl = document.getElementById('hero-intro-text');
-const albumGridEl = document.getElementById('album-grid');
-const trackCardsEl = document.getElementById('track-cards');
-const workListEl = document.getElementById('work-list');
-const projectListEl = document.getElementById('project-list');
-const postsListEl = document.getElementById('posts-list');
-const onlineListEl = document.getElementById('online-list');
 const vhsShelfEl = document.getElementById('vhs-shelf-inline');
+const lofiAlbumGridEl = document.getElementById('lofi-album-grid');
 
 const hifiWrap = document.getElementById('hifi-stage-wrap');
 const lofiBanner = document.getElementById('lofi-banner');
@@ -57,7 +42,7 @@ const headerVuBars = Array.from(document.querySelectorAll('#header-vu span'));
 const sliderMasterVol = document.getElementById('slider-master-vol');
 const sliderRainVol = document.getElementById('slider-rain-vol');
 
-// Companion Now-Playing VCR Drawer DOM
+// Synchronized Now-Playing VCR Drawer DOM
 const nowPlayingDrawer = document.getElementById('vcr-nowplaying-drawer');
 const drawerCoverEl = document.getElementById('drawer-album-cover');
 const drawerCodeEl = document.getElementById('drawer-album-code');
@@ -73,85 +58,7 @@ const drawerTimeCur = document.getElementById('drawer-time-cur');
 const drawerTimeDur = document.getElementById('drawer-time-dur');
 const drawerTracklistEl = document.getElementById('drawer-tracklist');
 
-// 1. Populate Static Editorial Content
-function renderEditorialContent() {
-  heroIntroEl.textContent = SITE_META.intro;
-
-  trackCardsEl.innerHTML = SOUNDTRACKS.map(
-    (t, idx) => `
-      <button type="button" class="track-card" data-track-idx="${idx}">
-        <div class="track-card-top">
-          <span>SYNTH ${t.number} · ${t.keySignature}</span>
-          <span>${t.bpm} BPM</span>
-        </div>
-        <div class="track-card-title">${t.title}</div>
-        <div class="track-card-sub">${t.subtitle}</div>
-      </button>
-    `
-  ).join('');
-
-  workListEl.innerHTML = WORK_HISTORY.map(
-    (w) => `
-      <div class="work-item">
-        <div class="item-top">
-          <div>
-            <span class="item-title">${w.company}</span>
-            <div class="item-sub">${w.role}</div>
-          </div>
-          <span class="mono-dim">${w.period}</span>
-        </div>
-        <p class="item-desc">${w.description}</p>
-      </div>
-    `
-  ).join('');
-
-  projectListEl.innerHTML = OPEN_SOURCE_PROJECTS.map(
-    (p) => `
-      <div class="project-item">
-        <div class="item-top">
-          <div>
-            <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="item-title">${p.name} ↗</a>
-            <div class="item-sub">${p.tag}</div>
-          </div>
-          <span class="mono-dim">${p.year}</span>
-        </div>
-        <p class="item-desc">${p.description}</p>
-      </div>
-    `
-  ).join('');
-
-  postsListEl.innerHTML = BLOG_POSTS.map(
-    (post) => `
-      <article class="post-item" data-post-slug="${post.slug}" tabindex="0" role="button">
-        <div class="item-top">
-          <span class="item-title">${post.title}</span>
-          <span class="mono-dim">${post.date} · P${post.teletextPage}</span>
-        </div>
-        <p class="item-desc">${post.excerpt}</p>
-      </article>
-    `
-  ).join('');
-
-  onlineListEl.innerHTML = ONLINE_LINKS.map(
-    (link) => `
-      <li>
-        <div>
-          <a
-            href="${link.url}"
-            ${link.url.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}
-            class="online-link"
-          >${link.label}</a>
-          <span class="online-handle">${link.handle}</span>
-        </div>
-        <span class="online-note">${link.note}</span>
-      </li>
-    `
-  ).join('');
-}
-
-renderEditorialContent();
-
-// 2. Boot Three.js Interactive 3D Room
+// 1. Boot Three.js Interactive 3D Room
 const roomScene = new RoomScene({
   container: roomContainer,
   soundEngine: sound,
@@ -174,11 +81,11 @@ const roomScene = new RoomScene({
   }
 });
 
-// 3. Load Real Albums from nhạc/ Folder and Populate 3D VHS Stack & Shelves
+// 2. Render VHS Album Shelves (3D Strip & Lo-Fi Cards)
 function renderAlbumShelves(albums, activeAlbumId) {
   if (!albums.length) {
     vhsShelfEl.innerHTML = `<span class="strip-label">CUỘN BĂNG ALBUM</span><span class="mono-dim">Chưa có album trong thư mục nhạc/</span>`;
-    albumGridEl.innerHTML = `<p class="mono-dim">Hãy thêm thư mục album vào thư mục <code>nhạc/</code>.</p>`;
+    if (lofiAlbumGridEl) lofiAlbumGridEl.innerHTML = '';
     return;
   }
 
@@ -200,28 +107,30 @@ function renderAlbumShelves(albums, activeAlbumId) {
       )
       .join('');
 
-  albumGridEl.innerHTML = albums
-    .map(
-      (alb) => `
-      <button
-        type="button"
-        class="album-vhs-card ${alb.id === activeAlbumId ? 'is-active' : ''}"
-        data-album-id="${alb.id}"
-      >
-        ${
-          alb.coverUrl
-            ? `<img src="${alb.coverUrl}" alt="${alb.title}" class="album-vhs-cover" />`
-            : `<div class="album-vhs-cover"></div>`
-        }
-        <div class="album-vhs-info">
-          <div class="album-vhs-code">📼 ${alb.code} · VHS HI-FI</div>
-          <div class="album-vhs-title">${alb.title}</div>
-          <div class="album-vhs-sub">${alb.artist} · ${alb.trackCount} bài hát</div>
-        </div>
-      </button>
-    `
-    )
-    .join('');
+  if (lofiAlbumGridEl) {
+    lofiAlbumGridEl.innerHTML = albums
+      .map(
+        (alb) => `
+        <button
+          type="button"
+          class="album-vhs-card ${alb.id === activeAlbumId ? 'is-active' : ''}"
+          data-album-id="${alb.id}"
+        >
+          ${
+            alb.coverUrl
+              ? `<img src="${alb.coverUrl}" alt="${alb.title}" class="album-vhs-cover" />`
+              : `<div class="album-vhs-cover"></div>`
+          }
+          <div class="album-vhs-info">
+            <div class="album-vhs-code">📼 ${alb.code} · VHS HI-FI</div>
+            <div class="album-vhs-title">${alb.title}</div>
+            <div class="album-vhs-sub">${alb.artist} · ${alb.trackCount} bài hát</div>
+          </div>
+        </button>
+      `
+      )
+      .join('');
+  }
 }
 
 let renderedDrawerAlbumId = null;
@@ -232,11 +141,9 @@ function syncAllUiState() {
   const curAlbum = aState.currentAlbum;
   const curTrack = aState.currentTrack;
 
-  // Refresh 3D VHS cover art whenever images finish decoding
   roomScene.refreshAlbumCovers();
   renderAlbumShelves(aState.albums, curAlbum?.id || null);
 
-  // Header Audio Pill
   const anyMusicPlaying = aState.playing || sState.musicPlaying;
   btnAudioStart.classList.toggle('is-pulsing', !sState.initialized && !curAlbum);
   btnAudioStart.classList.toggle('is-playing', anyMusicPlaying && !sState.muted);
@@ -244,7 +151,7 @@ function syncAllUiState() {
   if (sState.muted) {
     audioStatusLabel.textContent = 'Đã tắt tiếng';
   } else if (curAlbum && curTrack) {
-    audioStatusLabel.textContent = `${aState.playing ? '▶' : '⏸'} ${curTrack.number}. ${curTrack.title.slice(0, 20)}`;
+    audioStatusLabel.textContent = `${aState.playing ? '▶' : '⏸'} ${curTrack.number}. ${curTrack.title.slice(0, 22)}`;
     headerTrackCode.textContent = curAlbum.title.toUpperCase().slice(0, 8);
   } else if (sState.musicPlaying) {
     audioStatusLabel.textContent = `Synth: ${sState.track.title}`;
@@ -257,11 +164,6 @@ function syncAllUiState() {
   btnRainToggle.classList.toggle('is-on', sState.rainEnabled && !sState.muted);
   btnMuteToggle.textContent = sState.muted ? '🔇' : '🔊';
 
-  document.querySelectorAll('.track-card').forEach((el) => {
-    el.classList.toggle('is-active', Number(el.dataset.trackIdx) === sState.trackIndex && sState.musicPlaying);
-  });
-
-  // Auto-play buttons
   const autoText = `↻ Tự động: ${aState.autoPlay ? 'BẬT' : 'TẮT'}`;
   const btnStripAuto = document.getElementById('btn-vcr-autoplay');
   btnStripAuto.textContent = autoText;
@@ -269,7 +171,6 @@ function syncAllUiState() {
   drawerBtnAuto.textContent = autoText;
   drawerBtnAuto.classList.toggle('is-active', aState.autoPlay);
 
-  // Synchronized Now-Playing Album Tracklist Drawer
   if (!curAlbum) {
     nowPlayingDrawer.hidden = true;
     renderedDrawerAlbumId = null;
@@ -330,7 +231,7 @@ albumPlayer.loadCatalog().then((albums) => {
   renderAlbumShelves(albums, null);
 });
 
-// 4. Fidelity Mode Controller (HI-FI / LO-FI / AUTO)
+// 3. Fidelity Mode Controller (HI-FI / LO-FI / AUTO)
 function resolveAutoFidelity() {
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const lowCores = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2;
@@ -357,7 +258,7 @@ document.querySelectorAll('.fid-btn').forEach((btn) => {
 });
 document.getElementById('btn-return-hifi')?.addEventListener('click', () => applyFidelity('hifi'));
 
-// 5. Audio, Synth & Album Controls
+// 4. Audio, Synth & Album Controls
 soundInviteBtn.addEventListener('click', async () => {
   soundInviteBtn.hidden = true;
   if (albumPlayer.albums.length > 0 && !albumPlayer.currentAlbum) {
@@ -406,17 +307,6 @@ sliderRainVol.addEventListener('input', (e) => {
   sound.setRainVolume(Number(e.target.value) / 100);
 });
 
-trackCardsEl.addEventListener('click', async (e) => {
-  const card = e.target.closest('[data-track-idx]');
-  if (!card) return;
-  soundInviteBtn.hidden = true;
-  if (albumPlayer.playing) {
-    albumPlayer.stop();
-  }
-  await sound.selectTrack(Number(card.dataset.trackIdx));
-});
-
-// Header mini VU meter animation
 function updateHeaderVu() {
   const vals = sound.getVisualizerBars(5);
   headerVuBars.forEach((bar, i) => {
@@ -426,7 +316,7 @@ function updateHeaderVu() {
 }
 requestAnimationFrame(updateHeaderVu);
 
-// 6. Room Camera Tabs, VCR Strip & Album Shelf Click Handlers
+// 5. Room Camera Tabs, VCR Strip & Album Shelf Click Handlers
 document.getElementById('station-tabs').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-station]');
   if (!btn) return;
@@ -456,7 +346,6 @@ document.getElementById('btn-game-jump').addEventListener('click', () => crt.tri
 document.getElementById('btn-ttx-prev').addEventListener('click', () => crt.prevTeletextPage());
 document.getElementById('btn-ttx-next').addEventListener('click', () => crt.nextTeletextPage());
 
-// Companion Drawer Controls
 drawerBtnPrev.addEventListener('click', () => albumPlayer.prevTrack());
 drawerBtnPlay.addEventListener('click', () => albumPlayer.togglePlay());
 drawerBtnNext.addEventListener('click', () => albumPlayer.nextTrack());
@@ -494,7 +383,6 @@ function syncCrtControls(state) {
 crt.onChange(syncCrtControls);
 syncCrtControls(crt.getState());
 
-// Clicking any VHS Album Chip or Editorial Album Card loads it onto the TV & plays!
 document.addEventListener('click', (e) => {
   const trigger = e.target.closest('[data-album-id]');
   if (!trigger) return;
@@ -504,14 +392,11 @@ document.addEventListener('click', (e) => {
   crt.setChannel(1);
   if (effectiveFidelity === 'hifi') {
     roomScene.setStation('tv');
-    if (window.scrollY > 360) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
   }
   albumPlayer.selectAlbum(albumId, { autoStart: true, startTrackIndex: 0 });
 });
 
-// 7. BASIC 1.10 Computer Keyboard & Quick Commands
+// 6. BASIC 1.10 Computer Keyboard & Quick Commands
 pcOverlayBar.addEventListener('click', (e) => {
   const chip = e.target.closest('[data-basic-cmd]');
   if (!chip) return;
@@ -536,10 +421,6 @@ window.addEventListener('keydown', (e) => {
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
   if (e.key === 'Escape') {
-    if (!document.getElementById('post-modal').hidden) {
-      closeModal();
-      return;
-    }
     if (hifiWrap.classList.contains('is-fullscreen')) {
       hifiWrap.classList.remove('is-fullscreen');
       btnFullscreenRoom.textContent = '⛶ Toàn màn hình';
@@ -562,91 +443,4 @@ window.addEventListener('keydown', (e) => {
     sound.ensureContext();
     crt.triggerGameJump();
   }
-});
-
-// 8. Essay Reader & RSS Modal
-const modalEl = document.getElementById('post-modal');
-const modalTitleEl = document.getElementById('modal-post-title');
-const modalMetaEl = document.getElementById('modal-post-meta');
-const modalBodyEl = document.getElementById('modal-post-body');
-const btnModalTeletext = document.getElementById('btn-modal-teletext');
-
-function openPostModal(slug) {
-  const post = BLOG_POSTS.find((p) => p.slug === slug);
-  if (!post) return;
-  activeModalPost = post;
-  sound.playUiClick();
-  modalMetaEl.textContent = `${post.date.toUpperCase()} · ${post.readTime.toUpperCase()} · NIGHTFAX P${post.teletextPage}`;
-  modalTitleEl.textContent = post.title;
-  modalBodyEl.innerHTML = post.content.map((para) => `<p>${para}</p>`).join('');
-  btnModalTeletext.hidden = false;
-  modalEl.hidden = false;
-}
-
-function openRssModal() {
-  activeModalPost = null;
-  sound.playUiClick();
-  modalMetaEl.textContent = 'ATOM / RSS 2.0 FEED · /RSS.XML';
-  modalTitleEl.textContent = 'Syndication Feed';
-  const itemsXml = BLOG_POSTS.slice(0, 3)
-    .map(
-      (p) =>
-        `  &lt;item&gt;\n    &lt;title&gt;${p.title}&lt;/title&gt;\n    &lt;pubDate&gt;${p.date}&lt;/pubDate&gt;\n  &lt;/item&gt;`
-    )
-    .join('\n');
-  modalBodyEl.innerHTML = `
-    <p>Subscribe in NetNewsWire, Feedbin, or any RSS reader:</p>
-    <pre class="lofi-ascii-art">&lt;rss version="2.0"&gt;\n&lt;channel&gt;\n  &lt;title&gt;Felix Rieseberg&lt;/title&gt;\n${itemsXml}\n&lt;/channel&gt;\n&lt;/rss&gt;</pre>
-  `;
-  btnModalTeletext.hidden = true;
-  modalEl.hidden = false;
-}
-
-function closeModal() {
-  modalEl.hidden = true;
-}
-
-postsListEl.addEventListener('click', (e) => {
-  const item = e.target.closest('[data-post-slug]');
-  if (item) openPostModal(item.dataset.postSlug);
-});
-
-document.getElementById('btn-open-rss').addEventListener('click', openRssModal);
-document.getElementById('btn-modal-close').addEventListener('click', closeModal);
-modalEl.addEventListener('click', (e) => {
-  if (e.target === modalEl) closeModal();
-});
-
-btnModalTeletext.addEventListener('click', () => {
-  if (!activeModalPost) return;
-  const page = activeModalPost.teletextPage;
-  closeModal();
-  if (effectiveFidelity !== 'hifi') applyFidelity('hifi');
-  crt.setChannel(3);
-  crt.setTeletextPage(page);
-  roomScene.setStation('tv');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-});
-
-// 9. Vintage Reply Card Form
-document.getElementById('reply-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const emailInput = document.getElementById('reply-email');
-  const sendBtn = document.getElementById('btn-send-card');
-  const stampBox = document.getElementById('stamp-box');
-  const footnote = document.getElementById('reply-footnote');
-
-  if (!emailInput.value.trim()) return;
-
-  sendBtn.disabled = true;
-  sendBtn.textContent = 'Posting...';
-  await sound.playStampCard();
-
-  setTimeout(() => {
-    stampBox.classList.add('is-stamped');
-    stampBox.innerHTML = '<span>POSTED</span><span>BERLIN</span>';
-    sendBtn.textContent = 'Card Sent ✓';
-    footnote.textContent = `Dispatched to ${emailInput.value.trim()}. Check your inbox—one link to confirm, then you're on the list.`;
-    emailInput.value = '';
-  }, 520);
 });

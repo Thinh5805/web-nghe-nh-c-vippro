@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Felix Rieseberg — VHS Album Room</title>
+    <title>VHS Album Room</title>
     <meta
       name="description"
-      content="Interactive 1990s rainy Berlin workspace with 3D VHS album cassettes, CRT TV tracklist player, and Web Audio synthesis."
+      content="Không gian phòng nghe nhạc 3D tương tác với băng VHS Album, màn hình TV CRT và tiếng mưa đêm."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,31 +17,33 @@
     <link rel="stylesheet" href="./src/styles/main.css" />
   </head>
   <body>
-    <!-- Top Sticky Header & Fidelity / Audio Hardware Bar -->
+    <!-- Top Sticky Hardware Header -->
     <header class="site-header" id="top">
       <div class="header-inner">
         <div class="brand-nav">
-          <a href="#top" class="brand-link">Felix Rieseberg</a>
-          <nav class="primary-nav" aria-label="Primary">
-            <a href="#top">Home</a>
-            <a href="#albums">Albums</a>
-            <a href="#about">About</a>
-            <a href="#work">Work</a>
-            <a href="#posts">Posts</a>
-            <a href="#subscribe">Subscribe</a>
-          </nav>
+          <a href="#top" class="brand-link">VHS Music Room</a>
+          <div class="header-sliders">
+            <label title="Âm lượng tổng">
+              <span>Vol</span>
+              <input type="range" id="slider-master-vol" min="0" max="100" value="82" />
+            </label>
+            <label title="Âm lượng tiếng mưa">
+              <span>Mưa</span>
+              <input type="range" id="slider-rain-vol" min="0" max="100" value="42" />
+            </label>
+          </div>
         </div>
 
         <div class="hardware-bar">
           <!-- HI-FI / LO-FI / AUTO Mode Switcher -->
           <div class="fidelity-switch" role="group" aria-label="Visual Fidelity Mode">
-            <button type="button" class="fid-btn is-active" data-mode="hifi" title="Full 3D WebGL Room & Shaders">
+            <button type="button" class="fid-btn is-active" data-mode="hifi" title="Phòng 3D WebGL đầy đủ">
               <span class="led"></span>HI-FI
             </button>
-            <button type="button" class="fid-btn" data-mode="lofi" title="Lightweight Hypertext Mode">
+            <button type="button" class="fid-btn" data-mode="lofi" title="Chế độ rút gọn nhẹ máy">
               LO-FI
             </button>
-            <button type="button" class="fid-btn" data-mode="auto" title="Automatic Device Detection">
+            <button type="button" class="fid-btn" data-mode="auto" title="Tự động theo cấu hình">
               AUTO
             </button>
           </div>
@@ -74,12 +76,12 @@
     </header>
 
     <main class="page-shell">
-      <!-- Atmospheric 3D / Lo-Fi Stage -->
-      <section class="stage-section" aria-label="Interactive Berlin Night Workspace">
+      <!-- Main 3D / Lo-Fi Music Room Stage -->
+      <section class="stage-section" aria-label="Không gian phòng nghe nhạc 3D">
         <!-- HI-FI 3D Interactive Room -->
         <div class="hifi-stage-wrap" id="hifi-stage-wrap">
           <div class="room-topbar">
-            <div class="station-tabs" id="station-tabs" role="tablist" aria-label="Room Camera Views">
+            <div class="station-tabs" id="station-tabs" role="tablist" aria-label="Góc nhìn trong phòng">
               <button type="button" class="station-btn is-active" data-station="overview">Toàn cảnh</button>
               <button type="button" class="station-btn" data-station="tv">TV &amp; Đầu VCR</button>
               <button type="button" class="station-btn" data-station="tapes">Băng VHS Album</button>
@@ -104,7 +106,7 @@
           <div class="canvas-viewport" id="room-canvas-container">
             <button type="button" class="room-sound-invite" id="room-sound-invite">
               <span class="invite-dot"></span>
-              <span>Ấn vào cuộn băng VHS bên trái TV để mở Album &amp; phát nhạc (hoặc bấm bật tiếng mưa)</span>
+              <span>Ấn vào cuộn băng VHS bên trái TV để mở Album &amp; phát nhạc</span>
             </button>
 
             <div class="room-tooltip" id="room-tooltip" hidden></div>
@@ -115,7 +117,6 @@
                 <span class="mono-badge">FELIX-BASIC 1.10</span>
                 <button type="button" data-basic-cmd="HELP">HELP</button>
                 <button type="button" data-basic-cmd="FILES">FILES</button>
-                <button type="button" data-basic-cmd="ABOUT">ABOUT</button>
                 <button type="button" data-basic-cmd="PENGUIN">PENGUIN.BAS</button>
                 <button type="button" data-basic-cmd="SNAKE">SNAKE.BAS</button>
                 <button type="button" data-basic-cmd="AMBER">AMBER</button>
@@ -162,30 +163,26 @@
 
             <div class="strip-group vhs-shelf-inline" id="vhs-shelf-inline" aria-label="Băng VHS Album">
               <span class="strip-label">CUỘN BĂNG ALBUM</span>
-              <span class="mono-dim">Đang quét thư mục nhạc/...</span>
+              <span class="mono-dim">Đang tải danh sách album...</span>
             </div>
           </div>
         </div>
 
-        <!-- LO-FI Lightweight Banner -->
+        <!-- LO-FI Lightweight Mode View -->
         <div class="lofi-banner" id="lofi-banner" hidden>
           <div class="lofi-ascii-head">
-            <span class="mono-badge">LO-FI HYPERTEXT MODE · GPU SHADERS SUSPENDED</span>
-            <span class="mono-dim">BERLIN · 23:47 CET · STEADY RAIN 8.2°C</span>
+            <span class="mono-badge">CHẾ ĐỘ LO-FI · ĐÃ TẠM DỪNG ĐỒ HỌA 3D</span>
+            <button type="button" class="hw-btn is-active" id="btn-return-hifi">Bật lại phòng 3D HI-FI</button>
           </div>
-          <p class="lofi-note">
-            Đồ họa 3D WebGL đang tạm dừng ở chế độ <strong>LO-FI</strong>. Bạn vẫn có thể chọn cuộn băng Album và phát
-            nhạc bình thường bên dưới, hoặc chuyển lại
-            <button type="button" class="inline-link-btn" id="btn-return-hifi">chế độ HI-FI 3D</button>.
-          </p>
+          <div class="album-grid" id="lofi-album-grid"></div>
         </div>
 
-        <!-- Synchronized VCR Album Deck & Full Interactive Tracklist Drawer -->
+        <!-- Synchronized VCR Album Deck & Tracklist Drawer (appears when an album tape is slotted) -->
         <div class="vcr-nowplaying-drawer" id="vcr-nowplaying-drawer" hidden>
           <div class="vcr-drawer-header">
             <img id="drawer-album-cover" class="drawer-cover" alt="" />
             <div class="drawer-meta">
-              <div class="drawer-eyebrow" id="drawer-album-code">VHS-01 · ĐANG NẠP TRONG ĐẦU VCR</div>
+              <div class="drawer-eyebrow" id="drawer-album-code">VHS-01 · ĐANG PHÁT</div>
               <h2 class="drawer-album-title" id="drawer-album-title">Album</h2>
               <div class="drawer-now-track" id="drawer-now-track">Chưa chọn bài</div>
             </div>
@@ -207,168 +204,7 @@
           <div class="drawer-tracklist" id="drawer-tracklist" role="list"></div>
         </div>
       </section>
-
-      <!-- Single-Column Editorial Content -->
-      <div class="editorial-column">
-        <section class="intro-block">
-          <h1 class="hero-title">Felix Rieseberg</h1>
-          <p class="hero-lead" id="hero-intro-text"></p>
-
-          <!-- ALBUM VHS COLLECTION SECTION -->
-          <div class="albums-showcase" id="albums">
-            <div class="drawer-head">
-              <span class="section-eyebrow">KỆ BĂNG VHS ALBUM (THƯ MỤC NHẠC/)</span>
-              <div class="volume-sliders">
-                <label>
-                  <span>Âm lượng</span>
-                  <input type="range" id="slider-master-vol" min="0" max="100" value="82" />
-                </label>
-                <label>
-                  <span>Tiếng mưa</span>
-                  <input type="range" id="slider-rain-vol" min="0" max="100" value="42" />
-                </label>
-              </div>
-            </div>
-            <div class="album-grid" id="album-grid">
-              <!-- Populated dynamically from /api/albums -->
-            </div>
-          </div>
-
-          <!-- Background Synth Room Score (Optional Ambient Mode) -->
-          <div class="soundtrack-drawer" aria-label="Synthesized Room Soundtracks">
-            <div class="drawer-head">
-              <span class="section-eyebrow">NHẠC NỀN SYNTH PHÒNG ĐÊM (KHI KHÔNG BẬT BĂNG ALBUM)</span>
-            </div>
-            <div class="track-cards" id="track-cards"></div>
-          </div>
-        </section>
-
-        <!-- ABOUT -->
-        <section class="content-section" id="about">
-          <div class="section-header">
-            <h2 class="section-title">About</h2>
-            <span class="section-meta">MUNICH → SAN FRANCISCO / BERLIN</span>
-          </div>
-          <div class="prose">
-            <p>
-              I’m an engineer and engineering leader working on <strong>Claude</strong> at
-              <strong>Anthropic</strong>—leading desktop and product engineering across Claude.ai, Claude Cowork, and
-              Claude Code Desktop.
-            </p>
-            <p>
-              Before Anthropic, I worked on desktop plumbing at <strong>Notion</strong>, core payments APIs at
-              <strong>Stripe</strong>, spent nearly five years building and managing the cross-platform desktop client
-              at <strong>Slack</strong>, and worked on open source and developer tools at <strong>Microsoft</strong>.
-            </p>
-          </div>
-        </section>
-
-        <!-- WORK & OPEN SOURCE -->
-        <section class="content-section" id="work">
-          <div class="section-header">
-            <h2 class="section-title">Work</h2>
-            <span class="section-meta">ENGINEERING &amp; OPEN SOURCE</span>
-          </div>
-          <div class="work-list" id="work-list"></div>
-
-          <div class="subsection-header">
-            <h3 class="subsection-title">Selected Open Source &amp; Experiments</h3>
-            <span class="section-meta">GITHUB ARCHIVE</span>
-          </div>
-          <div class="project-list" id="project-list"></div>
-        </section>
-
-        <!-- POSTS / ESSAYS -->
-        <section class="content-section" id="posts">
-          <div class="section-header">
-            <h2 class="section-title">Posts</h2>
-            <span class="section-meta">ALSO ON TELETEXT CH3 NIGHTFAX</span>
-          </div>
-          <div class="posts-list" id="posts-list"></div>
-        </section>
-
-        <!-- ONLINE -->
-        <section class="content-section" id="online">
-          <div class="section-header">
-            <h2 class="section-title">Online</h2>
-            <span class="section-meta">ELSEWHERE ON THE NETWORK</span>
-          </div>
-          <ul class="online-list" id="online-list"></ul>
-        </section>
-
-        <!-- SUBSCRIBE · VINTAGE REPLY CARD -->
-        <section class="content-section" id="subscribe">
-          <div class="section-header">
-            <h2 class="section-title">Subscribe</h2>
-            <span class="section-meta">A FEW TIMES A YEAR</span>
-          </div>
-          <p class="subscribe-intro">
-            If you like what you’ve read so far, I can send you an email with posts as soon as I publish them. Going by
-            my track record, that’s a few times a year, so your inbox will be fine.
-          </p>
-
-          <div class="reply-card" id="reply-card">
-            <div class="reply-card-top">
-              <div>
-                <div class="reply-kicker">BUSINESS REPLY CARD · FIRST-CLASS PERMIT NO. 10997</div>
-                <h3 class="reply-heading">REPLY CARD</h3>
-              </div>
-              <div class="stamp-box" id="stamp-box">
-                <span>NO STAMP</span>
-                <span>NEEDED</span>
-              </div>
-            </div>
-
-            <ul class="reply-checks">
-              <li><strong>☑ Yes, email me new posts.</strong></li>
-              <li>✓ New posts as soon as they’re published;</li>
-              <li>✓ Only a few times a year.</li>
-            </ul>
-
-            <form class="reply-form" id="reply-form">
-              <label for="reply-email" class="reply-label">Deliver to:</label>
-              <div class="reply-input-row">
-                <input
-                  type="email"
-                  id="reply-email"
-                  name="email"
-                  required
-                  placeholder="journalist@berlin-night.de"
-                />
-                <button type="submit" class="send-card-btn" id="btn-send-card">Send card</button>
-              </div>
-            </form>
-
-            <p class="reply-footnote" id="reply-footnote">
-              Check your inbox. One link to confirm, then you’re on the list. Free, and every email has an unsubscribe
-              link. Prefer a feed? <button type="button" class="inline-link-btn" id="btn-open-rss">RSS</button>.
-            </p>
-          </div>
-        </section>
-      </div>
     </main>
-
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <span>© Felix Rieseberg · VHS Album Room Edition</span>
-        <span>C#1 34.65 Hz · Nightfax P100 · FELIX-BASIC 1.10</span>
-      </div>
-    </footer>
-
-    <!-- Essay & RSS Reader Modal -->
-    <div class="modal-backdrop" id="post-modal" hidden>
-      <article class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-post-title">
-        <div class="modal-topbar">
-          <span class="mono-badge" id="modal-post-meta"></span>
-          <div class="modal-actions">
-            <button type="button" class="hw-btn" id="btn-modal-teletext">View on Teletext TV</button>
-            <button type="button" class="hw-btn" id="btn-modal-close">✕ Close (Esc)</button>
-          </div>
-        </div>
-        <h2 class="modal-title" id="modal-post-title"></h2>
-        <div class="modal-body prose" id="modal-post-body"></div>
-      </article>
-    </div>
 
     <script type="module" src="./src/main.js"></script>
   </body>
