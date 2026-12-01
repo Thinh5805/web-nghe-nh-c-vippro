@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -235,7 +236,8 @@ function parseFilenameFallback(fileName) {
 }
 
 export function musicLibraryPlugin(musicRootDir, photosRootDir) {
-  const coverCache = new Map(); // albumId -> { mime, buffer }
+  // Content-addressed cover art cache: key (e.g. "a1b2c3d4e5f6.jpg") -> { mime, buffer }
+  const coverCache = new Map();
   const alacFileSet = new Set();
   const inFlightTranscodes = new Map();
   const cacheRootDir = path.resolve(musicRootDir, '..', '.audio-cache');
@@ -243,6 +245,17 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
   let cachedCatalog = null;
   let lastScanAt = 0;
   let resolvedOutDir = 'dist';
+
+  function registerCoverAsset(mime, buffer) {
+    if (!buffer || buffer.length < 32) return null;
+    const hash = crypto.createHash('sha1').update(buffer).digest('hex').slice(0, 12);
+    const ext = mime === 'image/png' ? '.png' : mime === 'image/webp' ? '.webp' : '.jpg';
+    const fileName = `${hash}${ext}`;
+    if (!coverCache.has(fileName)) {
+      coverCache.set(fileName, { mime, buffer });
+    }
+    return `./api/cover/${fileName}`;
+  }
 
   function scanPhotosFolder() {
     if (!photosRootDir || !fs.existsSync(photosRootDir)) return [];
@@ -263,7 +276,7 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
 
   function scanMusicLibrary() {
     const now = Date.now();
-    if (cachedCatalog && now - lastScanAt < 2500) {
+    if (cachedCatalog && now - lastScanAt < 4000) {
       return cachedCatalog;
     }
 
@@ -325,33 +338,45 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           (manifest?.tracks || []).map((t) => [t.fileName.normalize('NFC'), t])
         );
 
+        let folderCoverUrl = null;
         const coverFile = files.find((f) => IMAGE_EXTS.has(path.extname(f).toLowerCase()));
-        if (coverFile && !coverCache.has(albumId)) {
+        if (coverFile) {
           try {
             const ext = path.extname(coverFile).toLowerCase();
-            coverCache.set(albumId, {
-              mime: ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg',
-              buffer: fs.readFileSync(path.join(folderPath, coverFile))
-            });
+            const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+            folderCoverUrl = registerCoverAsset(mime, fs.readFileSync(path.join(folderPath, coverFile)));
           } catch {}
+        } else {
+          const cachedCoverPath = path.join(cacheRootDir, folderName, 'cover.jpg');
+          if (fs.existsSync(cachedCoverPath)) {
+            try {
+              folderCoverUrl = registerCoverAsset('image/jpeg', fs.readFileSync(cachedCoverPath));
+            } catch {}
+          }
         }
 
         const seenAlbumTags = new Set();
         const seenMainArtists = new Set();
+        let firstEmbeddedCoverUrl = null;
 
-        const tracks = audioFiles.map((fileName, tIdx) => {
+        const rawTracks = audioFiles.map((fileName, tIdx) => {
           const fullPath = path.resolve(folderPath, fileName);
           const ext = path.extname(fileName).toLowerCase();
-          const needCover = !coverCache.has(albumId) && tIdx < 3;
-          const meta = ext === '.m4a' ? readM4aMetadata(fullPath, needCover) : {};
+          // Extract embedded cover for every track (skipping only if folder already has a pre-extracted uniform album.json cover like HVL)
+          const extractTrackCover = ext === '.m4a' && (!manifest || !folderCoverUrl);
+          const meta = ext === '.m4a' ? readM4aMetadata(fullPath, extractTrackCover) : {};
           const mTrack = manifestTrackMap.get(fileName.normalize('NFC'));
 
           if (meta.isAlac) {
             alacFileSet.add(fullPath);
           }
-          if (meta.cover && !coverCache.has(albumId)) {
-            coverCache.set(albumId, meta.cover);
+
+          let trackCoverUrl = null;
+          if (meta.cover) {
+            trackCoverUrl = registerCoverAsset(meta.cover.mime, meta.cover.buffer);
+            if (!firstEmbeddedCoverUrl) firstEmbeddedCoverUrl = trackCoverUrl;
           }
+
           if (meta.album) seenAlbumTags.add(meta.album.toLowerCase());
           if (meta.albumArtist) {
             seenMainArtists.add(meta.albumArtist);
@@ -374,21 +399,25 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
             rawFolder: folderName,
             rawFileName: fileName,
             fullPath,
+            coverUrl: trackCoverUrl,
             url: mediaUrl
           };
         });
 
-        // Always respect the user's folder name (e.g. "Hôm nay nghe gì", "HVL", "L2K") as the disc title!
+        const albumCoverUrl = folderCoverUrl || firstEmbeddedCoverUrl || null;
+        const tracks = rawTracks.map((t) => ({
+          ...t,
+          coverUrl: t.coverUrl || albumCoverUrl
+        }));
+
         const albumTitle = manifest?.title || cleanFolderTitle;
-        const isCompilation = !manifest?.artist && (seenAlbumTags.size > 1 || seenMainArtists.size > 2);
+        const isCompilation =
+          !manifest?.artist && (seenAlbumTags.size > 1 || seenMainArtists.size > 2);
         const albumArtist =
           manifest?.artist ||
-          (isCompilation
-            ? 'Nhiều nghệ sĩ'
-            : Array.from(seenMainArtists)[0] || 'Nhiều nghệ sĩ');
+          (isCompilation ? 'Nhiều nghệ sĩ' : Array.from(seenMainArtists)[0] || 'Nhiều nghệ sĩ');
 
         const palette = VHS_PALETTES[albums.length % VHS_PALETTES.length];
-        const coverExt = coverCache.get(albumId)?.mime === 'image/png' ? '.png' : '.jpg';
 
         albums.push({
           id: albumId,
@@ -398,8 +427,8 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
           artist: albumArtist,
           spineTitle: `${albumTitle.toUpperCase()} · ${albumArtist.toUpperCase()}`.slice(0, 26),
           trackCount: tracks.length,
-          hasCover: coverCache.has(albumId),
-          coverUrl: coverCache.has(albumId) ? `./api/cover/${encodeURIComponent(albumId)}${coverExt}` : null,
+          hasCover: !!albumCoverUrl,
+          coverUrl: albumCoverUrl,
           ...palette,
           tracks
         });
@@ -491,16 +520,15 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
 
     middlewares.use('/api/cover/', (req, res) => {
       scanMusicLibrary();
-      const rawSlug = decodeURIComponent((req.url || '').split('?')[0].replace(/^\/+/, ''));
-      const slug = rawSlug.replace(/\.(jpg|jpeg|png|webp)$/i, '');
-      const entry = coverCache.get(slug);
+      const fileKey = decodeURIComponent((req.url || '').split('?')[0].replace(/^\/+/, ''));
+      const entry = coverCache.get(fileKey);
       if (!entry) {
         res.statusCode = 404;
         res.end('Not found');
         return;
       }
       res.setHeader('Content-Type', entry.mime);
-      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
       res.end(entry.buffer);
     });
 
@@ -627,18 +655,14 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
       );
 
       const rawAlbums = scanMusicLibrary();
+
+      // Write all deduplicated album & per-track cover images to dist/api/cover/
+      for (const [fileKey, entry] of coverCache.entries()) {
+        fs.writeFileSync(path.join(coverDir, fileKey), entry.buffer);
+      }
+
       const staticAlbums = [];
-
       for (const alb of rawAlbums) {
-        let staticCoverUrl = null;
-        const cov = coverCache.get(alb.id);
-        if (cov) {
-          const cExt = cov.mime === 'image/png' ? '.png' : '.jpg';
-          const cName = `${alb.id}${cExt}`;
-          fs.writeFileSync(path.join(coverDir, cName), cov.buffer);
-          staticCoverUrl = `./api/cover/${cName}`;
-        }
-
         const albumOutDir = path.join(outMediaDir, alb.id);
         fs.mkdirSync(albumOutDir, { recursive: true });
 
@@ -659,6 +683,7 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
             title: t.title,
             artist: t.artist,
             fileName: t.fileName,
+            coverUrl: t.coverUrl || alb.coverUrl,
             url: `./media/${alb.id}/${safeTrackFile}`
           });
         }
@@ -666,7 +691,6 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
         const { tracks, ...rest } = alb;
         staticAlbums.push({
           ...rest,
-          coverUrl: staticCoverUrl,
           tracks: staticTracks
         });
       }
@@ -676,7 +700,7 @@ export function musicLibraryPlugin(musicRootDir, photosRootDir) {
         JSON.stringify({ albums: staticAlbums }, null, 2)
       );
       console.log(
-        `[static-export] Exported ${staticAlbums.length} albums and ${staticPhotos.length} photos to ${resolvedOutDir}`
+        `[static-export] Exported ${staticAlbums.length} albums (${coverCache.size} unique covers) and ${staticPhotos.length} photos to ${resolvedOutDir}`
       );
     }
   };

@@ -448,12 +448,22 @@ export class CrtScreenRenderer {
     ctx.fillRect(0, 0, 640, 5);
 
     // -----------------------------------------------------------------------
-    // 1. HEADER BAR (Cover + Title + Auto-Play + Power Off + Spectrum)
+    // 1. HEADER BAR (Active Song Cover + Title + Auto-Play + Power Off + Spectrum)
     // -----------------------------------------------------------------------
     ctx.fillStyle = '#162032';
     ctx.fillRect(22, 15, 76, 76);
-    if (album?.coverImg) {
-      ctx.drawImage(album.coverImg, 22, 15, 76, 76);
+
+    // Show the cover art of whichever song is highlighted by cursor (if on a song) or currently playing!
+    const cursorItem = items[this.cursorIndex];
+    const previewTrackCoverImg =
+      cursorItem?.kind === 'track' && cursorItem.track?.coverUrl
+        ? this.albumPlayer.getCoverImage(cursorItem.track.coverUrl)
+        : null;
+    const activeCoverImg =
+      previewTrackCoverImg || this.albumPlayer?.getActiveCoverImage() || album?.coverImg || null;
+
+    if (activeCoverImg) {
+      ctx.drawImage(activeCoverImg, 22, 15, 76, 76);
     } else {
       ctx.fillStyle = accent;
       ctx.fillRect(22, 15, 76, 76);

@@ -13,9 +13,36 @@ export class AlbumPlayer {
 
     this.audio = new Audio();
     this.audio.preload = 'metadata';
+    this.coverImages = new Map(); // coverUrl -> HTMLImageElement
     this.listeners = new Set();
 
     this._bindAudioEvents();
+  }
+
+  getCoverImage(url) {
+    if (!url) return null;
+    const existing = this.coverImages.get(url);
+    if (existing) {
+      return existing.complete && existing.naturalWidth > 0 ? existing : null;
+    }
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      this.emit();
+    };
+    img.src = url;
+    this.coverImages.set(url, img);
+    return null;
+  }
+
+  getActiveCoverUrl() {
+    const trk = this.getCurrentTrack();
+    return trk?.coverUrl || this.currentAlbum?.coverUrl || null;
+  }
+
+  getActiveCoverImage() {
+    const url = this.getActiveCoverUrl();
+    return this.getCoverImage(url) || this.currentAlbum?.coverImg || null;
   }
 
   onChange(fn) {
@@ -199,6 +226,11 @@ export class AlbumPlayer {
     this.duration = 0;
     this.loading = true;
     this.error = null;
+
+    // Preload current & next track's individual cover art immediately
+    if (track.coverUrl) this.getCoverImage(track.coverUrl);
+    const nextTrk = this.currentAlbum.tracks[(clamped + 1) % this.currentAlbum.tracks.length];
+    if (nextTrk?.coverUrl) this.getCoverImage(nextTrk.coverUrl);
 
     this.audio.src = track.url;
     this.emit();

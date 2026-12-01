@@ -747,7 +747,16 @@ input {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--accent-cool);
-  min-width: 24px;
+  min-width: 22px;
+}
+
+.drawer-track-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .drawer-track-name {

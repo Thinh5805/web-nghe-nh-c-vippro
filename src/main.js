@@ -208,8 +208,11 @@ function syncAllUiState() {
     nowPlayingDrawer.hidden = false;
     soundInviteBtn.hidden = true;
 
-    if (curAlbum.coverUrl) {
-      drawerCoverEl.src = curAlbum.coverUrl;
+    const activeCoverUrl = curTrack?.coverUrl || curAlbum.coverUrl;
+    if (activeCoverUrl) {
+      if (drawerCoverEl.getAttribute('src') !== activeCoverUrl) {
+        drawerCoverEl.src = activeCoverUrl;
+      }
       drawerCoverEl.hidden = false;
     } else {
       drawerCoverEl.hidden = true;
@@ -239,6 +242,7 @@ function syncAllUiState() {
           (t, i) => `
           <button type="button" class="drawer-track-btn" data-play-track-idx="${i}">
             <span class="drawer-track-num">${t.number}</span>
+            ${t.coverUrl ? `<img src="${t.coverUrl}" alt="" class="drawer-track-thumb" loading="lazy" />` : ''}
             <span class="drawer-track-name">${t.title}</span>
           </button>
         `
