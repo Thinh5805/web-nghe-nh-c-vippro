@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+*.log
+
+# HVL lossless ALAC folder (~2.13 GB, contains 117 MB file > GitHub 100 MB limit)
+nhạc/HVL/

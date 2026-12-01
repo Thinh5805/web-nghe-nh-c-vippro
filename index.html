@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="vi" data-fidelity="hifi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Felix Rieseberg — VHS Album Room</title>
+    <meta
+      name="description"
+      content="Interactive 1990s rainy Berlin workspace with 3D VHS album cassettes, CRT TV tracklist player, and Web Audio synthesis."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <!-- Top Sticky Header & Fidelity / Audio Hardware Bar -->
+    <header class="site-header" id="top">
+      <div class="header-inner">
+        <div class="brand-nav">
+          <a href="#top" class="brand-link">Felix Rieseberg</a>
+          <nav class="primary-nav" aria-label="Primary">
+            <a href="#top">Home</a>
+            <a href="#albums">Albums</a>
+            <a href="#about">About</a>
+            <a href="#work">Work</a>
+            <a href="#posts">Posts</a>
+            <a href="#subscribe">Subscribe</a>
+          </nav>
+        </div>
+
+        <div class="hardware-bar">
+          <!-- HI-FI / LO-FI / AUTO Mode Switcher -->
+          <div class="fidelity-switch" role="group" aria-label="Visual Fidelity Mode">
+            <button type="button" class="fid-btn is-active" data-mode="hifi" title="Full 3D WebGL Room & Shaders">
+              <span class="led"></span>HI-FI
+            </button>
+            <button type="button" class="fid-btn" data-mode="lofi" title="Lightweight Hypertext Mode">
+              LO-FI
+            </button>
+            <button type="button" class="fid-btn" data-mode="auto" title="Automatic Device Detection">
+              AUTO
+            </button>
+          </div>
+
+          <!-- Compact Audio & Rain Controls -->
+          <div class="audio-pill" id="header-audio-pill">
+            <button
+              type="button"
+              class="audio-power-btn is-pulsing"
+              id="btn-audio-start"
+              title="Phát / Tạm dừng nhạc"
+            >
+              <span class="vu-mini" id="header-vu" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </span>
+              <span id="audio-status-label">Bật âm thanh</span>
+            </button>
+            <button type="button" class="icon-btn" id="btn-track-next" title="Bài tiếp theo">
+              <span id="header-track-code">NEXT</span> ⏭
+            </button>
+            <button type="button" class="icon-btn is-on" id="btn-rain-toggle" title="Bật / Tắt tiếng mưa rơi">
+              🌧
+            </button>
+            <button type="button" class="icon-btn" id="btn-mute-toggle" title="Tắt / Mở toàn bộ tiếng">
+              🔊
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <!-- Atmospheric 3D / Lo-Fi Stage -->
+      <section class="stage-section" aria-label="Interactive Berlin Night Workspace">
+        <!-- HI-FI 3D Interactive Room -->
+        <div class="hifi-stage-wrap" id="hifi-stage-wrap">
+          <div class="room-topbar">
+            <div class="station-tabs" id="station-tabs" role="tablist" aria-label="Room Camera Views">
+              <button type="button" class="station-btn is-active" data-station="overview">Toàn cảnh</button>
+              <button type="button" class="station-btn" data-station="tv">TV &amp; Đầu VCR</button>
+              <button type="button" class="station-btn" data-station="tapes">Băng VHS Album</button>
+              <button type="button" class="station-btn" data-station="audio">Dàn Hi-Fi</button>
+              <button type="button" class="station-btn" data-station="pc">BASIC 1.10</button>
+              <button type="button" class="station-btn" data-station="window">Cửa sổ mưa</button>
+            </div>
+            <div class="room-topbar-right">
+              <button type="button" class="util-btn" id="btn-lamp-quick" title="Bật / Tắt đèn bàn">
+                💡 Đèn bàn
+              </button>
+              <button type="button" class="util-btn" id="btn-window-quick" title="Hé mở / Đóng cửa sổ mưa">
+                🪟 Cửa sổ
+              </button>
+              <button type="button" class="util-btn" id="btn-fullscreen-room" title="Phóng to toàn màn hình">
+                ⛶ Toàn màn hình
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport" id="room-canvas-container">
+            <button type="button" class="room-sound-invite" id="room-sound-invite">
+              <span class="invite-dot"></span>
+              <span>Ấn vào cuộn băng VHS bên trái TV để mở Album &amp; phát nhạc (hoặc bấm bật tiếng mưa)</span>
+            </button>
+
+            <div class="room-tooltip" id="room-tooltip" hidden></div>
+
+            <!-- Contextual BASIC 1.10 Keyboard Bar when focused on Corner PC -->
+            <div class="pc-overlay-bar" id="pc-overlay-bar" hidden>
+              <div class="pc-quick-chips">
+                <span class="mono-badge">FELIX-BASIC 1.10</span>
+                <button type="button" data-basic-cmd="HELP">HELP</button>
+                <button type="button" data-basic-cmd="FILES">FILES</button>
+                <button type="button" data-basic-cmd="ABOUT">ABOUT</button>
+                <button type="button" data-basic-cmd="PENGUIN">PENGUIN.BAS</button>
+                <button type="button" data-basic-cmd="SNAKE">SNAKE.BAS</button>
+                <button type="button" data-basic-cmd="AMBER">AMBER</button>
+                <button type="button" data-basic-cmd="CLS">CLS</button>
+              </div>
+              <form class="pc-mobile-form" id="pc-cmd-form">
+                <input
+                  type="text"
+                  id="pc-cmd-input"
+                  placeholder="Gõ lệnh BASIC (VD: FILES, SNAKE)..."
+                  autocomplete="off"
+                />
+                <button type="submit">ENTER ↵</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Tactile Hardware Strip under 3D Viewport -->
+          <div class="desk-control-strip">
+            <div class="strip-group">
+              <span class="strip-label">KÊNH TV / VCR</span>
+              <button type="button" class="hw-btn" data-tv-ch="1">CH1 Album VHS</button>
+              <button type="button" class="hw-btn" data-tv-ch="2">CH2 Radar</button>
+              <button type="button" class="hw-btn" data-tv-ch="3">CH3 Nightfax</button>
+              <button type="button" class="hw-btn" data-tv-ch="4">CH4 Game</button>
+              <button type="button" class="hw-btn" id="btn-vcr-prev" title="Bài trước">⏮</button>
+              <button type="button" class="hw-btn" id="btn-vcr-play" title="Phát / Tạm dừng">▷/⏸</button>
+              <button type="button" class="hw-btn" id="btn-vcr-next" title="Bài tiếp theo">⏭</button>
+              <button type="button" class="hw-btn" id="btn-vcr-autoplay" title="Tự động phát từ trên xuống dưới">
+                ↻ Tự động: BẬT
+              </button>
+              <button type="button" class="hw-btn hw-btn-warn" id="btn-vcr-eject" title="Nhả cuộn băng VHS">
+                ⏏ Nhả băng
+              </button>
+              <button type="button" class="hw-btn hw-btn-accent" id="btn-game-jump" hidden>
+                🐧 NHẢY (Space)
+              </button>
+              <div class="nightfax-inline" id="nightfax-inline" hidden>
+                <button type="button" class="hw-btn" id="btn-ttx-prev">P-</button>
+                <span class="mono-readout" id="ttx-readout">P100</span>
+                <button type="button" class="hw-btn" id="btn-ttx-next">P+</button>
+              </div>
+            </div>
+
+            <div class="strip-group vhs-shelf-inline" id="vhs-shelf-inline" aria-label="Băng VHS Album">
+              <span class="strip-label">CUỘN BĂNG ALBUM</span>
+              <span class="mono-dim">Đang quét thư mục nhạc/...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- LO-FI Lightweight Banner -->
+        <div class="lofi-banner" id="lofi-banner" hidden>
+          <div class="lofi-ascii-head">
+            <span class="mono-badge">LO-FI HYPERTEXT MODE · GPU SHADERS SUSPENDED</span>
+            <span class="mono-dim">BERLIN · 23:47 CET · STEADY RAIN 8.2°C</span>
+          </div>
+          <p class="lofi-note">
+            Đồ họa 3D WebGL đang tạm dừng ở chế độ <strong>LO-FI</strong>. Bạn vẫn có thể chọn cuộn băng Album và phát
+            nhạc bình thường bên dưới, hoặc chuyển lại
+            <button type="button" class="inline-link-btn" id="btn-return-hifi">chế độ HI-FI 3D</button>.
+          </p>
+        </div>
+
+        <!-- Synchronized VCR Album Deck & Full Interactive Tracklist Drawer -->
+        <div class="vcr-nowplaying-drawer" id="vcr-nowplaying-drawer" hidden>
+          <div class="vcr-drawer-header">
+            <img id="drawer-album-cover" class="drawer-cover" alt="" />
+            <div class="drawer-meta">
+              <div class="drawer-eyebrow" id="drawer-album-code">VHS-01 · ĐANG NẠP TRONG ĐẦU VCR</div>
+              <h2 class="drawer-album-title" id="drawer-album-title">Album</h2>
+              <div class="drawer-now-track" id="drawer-now-track">Chưa chọn bài</div>
+            </div>
+            <div class="drawer-controls">
+              <button type="button" class="hw-btn" id="drawer-btn-prev">⏮ Bài trước</button>
+              <button type="button" class="hw-btn is-active" id="drawer-btn-play">▶ Phát</button>
+              <button type="button" class="hw-btn" id="drawer-btn-next">Bài tiếp ⏭</button>
+              <button type="button" class="hw-btn" id="drawer-btn-auto">↻ Tự động: BẬT</button>
+              <button type="button" class="hw-btn hw-btn-warn" id="drawer-btn-eject">⏏ Nhả băng</button>
+            </div>
+          </div>
+
+          <div class="drawer-seek-row">
+            <span class="mono-dim" id="drawer-time-cur">00:00</span>
+            <input type="range" id="drawer-seek-slider" min="0" max="1000" value="0" />
+            <span class="mono-dim" id="drawer-time-dur">00:00</span>
+          </div>
+
+          <div class="drawer-tracklist" id="drawer-tracklist" role="list"></div>
+        </div>
+      </section>
+
+      <!-- Single-Column Editorial Content -->
+      <div class="editorial-column">
+        <section class="intro-block">
+          <h1 class="hero-title">Felix Rieseberg</h1>
+          <p class="hero-lead" id="hero-intro-text"></p>
+
+          <!-- ALBUM VHS COLLECTION SECTION -->
+          <div class="albums-showcase" id="albums">
+            <div class="drawer-head">
+              <span class="section-eyebrow">KỆ BĂNG VHS ALBUM (THƯ MỤC NHẠC/)</span>
+              <div class="volume-sliders">
+                <label>
+                  <span>Âm lượng</span>
+                  <input type="range" id="slider-master-vol" min="0" max="100" value="82" />
+                </label>
+                <label>
+                  <span>Tiếng mưa</span>
+                  <input type="range" id="slider-rain-vol" min="0" max="100" value="42" />
+                </label>
+              </div>
+            </div>
+            <div class="album-grid" id="album-grid">
+              <!-- Populated dynamically from /api/albums -->
+            </div>
+          </div>
+
+          <!-- Background Synth Room Score (Optional Ambient Mode) -->
+          <div class="soundtrack-drawer" aria-label="Synthesized Room Soundtracks">
+            <div class="drawer-head">
+              <span class="section-eyebrow">NHẠC NỀN SYNTH PHÒNG ĐÊM (KHI KHÔNG BẬT BĂNG ALBUM)</span>
+            </div>
+            <div class="track-cards" id="track-cards"></div>
+          </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section class="content-section" id="about">
+          <div class="section-header">
+            <h2 class="section-title">About</h2>
+            <span class="section-meta">MUNICH → SAN FRANCISCO / BERLIN</span>
+          </div>
+          <div class="prose">
+            <p>
+              I’m an engineer and engineering leader working on <strong>Claude</strong> at
+              <strong>Anthropic</strong>—leading desktop and product engineering across Claude.ai, Claude Cowork, and
+              Claude Code Desktop.
+            </p>
+            <p>
+              Before Anthropic, I worked on desktop plumbing at <strong>Notion</strong>, core payments APIs at
+              <strong>Stripe</strong>, spent nearly five years building and managing the cross-platform desktop client
+              at <strong>Slack</strong>, and worked on open source and developer tools at <strong>Microsoft</strong>.
+            </p>
+          </div>
+        </section>
+
+        <!-- WORK & OPEN SOURCE -->
+        <section class="content-section" id="work">
+          <div class="section-header">
+            <h2 class="section-title">Work</h2>
+            <span class="section-meta">ENGINEERING &amp; OPEN SOURCE</span>
+          </div>
+          <div class="work-list" id="work-list"></div>
+
+          <div class="subsection-header">
+            <h3 class="subsection-title">Selected Open Source &amp; Experiments</h3>
+            <span class="section-meta">GITHUB ARCHIVE</span>
+          </div>
+          <div class="project-list" id="project-list"></div>
+        </section>
+
+        <!-- POSTS / ESSAYS -->
+        <section class="content-section" id="posts">
+          <div class="section-header">
+            <h2 class="section-title">Posts</h2>
+            <span class="section-meta">ALSO ON TELETEXT CH3 NIGHTFAX</span>
+          </div>
+          <div class="posts-list" id="posts-list"></div>
+        </section>
+
+        <!-- ONLINE -->
+        <section class="content-section" id="online">
+          <div class="section-header">
+            <h2 class="section-title">Online</h2>
+            <span class="section-meta">ELSEWHERE ON THE NETWORK</span>
+          </div>
+          <ul class="online-list" id="online-list"></ul>
+        </section>
+
+        <!-- SUBSCRIBE · VINTAGE REPLY CARD -->
+        <section class="content-section" id="subscribe">
+          <div class="section-header">
+            <h2 class="section-title">Subscribe</h2>
+            <span class="section-meta">A FEW TIMES A YEAR</span>
+          </div>
+          <p class="subscribe-intro">
+            If you like what you’ve read so far, I can send you an email with posts as soon as I publish them. Going by
+            my track record, that’s a few times a year, so your inbox will be fine.
+          </p>
+
+          <div class="reply-card" id="reply-card">
+            <div class="reply-card-top">
+              <div>
+                <div class="reply-kicker">BUSINESS REPLY CARD · FIRST-CLASS PERMIT NO. 10997</div>
+                <h3 class="reply-heading">REPLY CARD</h3>
+              </div>
+              <div class="stamp-box" id="stamp-box">
+                <span>NO STAMP</span>
+                <span>NEEDED</span>
+              </div>
+            </div>
+
+            <ul class="reply-checks">
+              <li><strong>☑ Yes, email me new posts.</strong></li>
+              <li>✓ New posts as soon as they’re published;</li>
+              <li>✓ Only a few times a year.</li>
+            </ul>
+
+            <form class="reply-form" id="reply-form">
+              <label for="reply-email" class="reply-label">Deliver to:</label>
+              <div class="reply-input-row">
+                <input
+                  type="email"
+                  id="reply-email"
+                  name="email"
+                  required
+                  placeholder="journalist@berlin-night.de"
+                />
+                <button type="submit" class="send-card-btn" id="btn-send-card">Send card</button>
+              </div>
+            </form>
+
+            <p class="reply-footnote" id="reply-footnote">
+              Check your inbox. One link to confirm, then you’re on the list. Free, and every email has an unsubscribe
+              link. Prefer a feed? <button type="button" class="inline-link-btn" id="btn-open-rss">RSS</button>.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>© Felix Rieseberg · VHS Album Room Edition</span>
+        <span>C#1 34.65 Hz · Nightfax P100 · FELIX-BASIC 1.10</span>
+      </div>
+    </footer>
+
+    <!-- Essay & RSS Reader Modal -->
+    <div class="modal-backdrop" id="post-modal" hidden>
+      <article class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-post-title">
+        <div class="modal-topbar">
+          <span class="mono-badge" id="modal-post-meta"></span>
+          <div class="modal-actions">
+            <button type="button" class="hw-btn" id="btn-modal-teletext">View on Teletext TV</button>
+            <button type="button" class="hw-btn" id="btn-modal-close">✕ Close (Esc)</button>
+          </div>
+        </div>
+        <h2 class="modal-title" id="modal-post-title"></h2>
+        <div class="modal-body prose" id="modal-post-body"></div>
+      </article>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
